@@ -77,8 +77,8 @@ export const marketplace = [
     title: "Post a request, compare offers",
     points: [
       "Owners, charterers, traders and miners",
-      "One request, several qualified responses",
-      "Suppliers screened before they quote",
+      "One request will be able to draw several responses",
+      "Suppliers will apply to join",
     ],
   },
   {
@@ -86,17 +86,18 @@ export const marketplace = [
     title: "Get found where the work is",
     points: [
       "Surveyors, agents, trainers and repairers",
-      "A profile with your credentials and ports",
-      "Requests matched to your location and service",
+      "You will have a profile with your credentials and ports",
+      "Requests will be matched to your location and service",
     ],
   },
   {
     tag: "Built on trust",
-    title: "Vetting and data protection",
+    title: "Verification and data protection",
     points: [
-      "Identity and sanctions checks on onboarding",
-      "Personal information handled under POPIA",
-      "A clear record of every request and quote",
+      "AUK will review supplier documents",
+      "Verified status will be awarded after review",
+      "Personal information will be handled under POPIA",
+      "There will be a clear record of every request and quote",
     ],
   },
 ];

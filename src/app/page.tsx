@@ -87,7 +87,7 @@ export default function Home() {
 
       <section id="platforms" className="py-12">
         <div className={wrap}>
-          <Head eyebrow="The platforms" title="Four disciplines, built to work together">
+          <Head eyebrow="The platforms" title="Six platforms, built to work together">
             Each platform stands on its own. Together they give one record of a ship, a voyage, a port call and an
             inspection.
           </Head>
@@ -144,7 +144,7 @@ export default function Home() {
       <section id="marketplace" className="py-12">
         <div className={wrap}>
           <Head eyebrow="Marketplace, coming next" title="Buyers and suppliers, on one exchange">
-            The hub is growing into a marketplace where maritime buyers find vetted suppliers anywhere in the world.
+            The hub is growing into a marketplace where maritime buyers will find suppliers anywhere in the world.
             Register your interest and shape what we build first.
           </Head>
           <div className="grid gap-4 md:grid-cols-3">

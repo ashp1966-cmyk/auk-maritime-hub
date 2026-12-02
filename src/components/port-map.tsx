@@ -1,10 +1,10 @@
 // Labels are HTML, not SVG text, so they stay at 12px or more on small screens.
 const ports = [
-  { name: "Saldanha Bay", x: 62, y: 168, label: "left-[14%] top-[56%]" },
-  { name: "Cape Town", x: 86, y: 234, label: "left-[19%] top-[84%]" },
-  { name: "Ngqura", x: 300, y: 222, label: "left-[60%] top-[80%]" },
-  { name: "Durban", x: 408, y: 170, label: "left-[66%] top-[50%]" },
-  { name: "Richards Bay", x: 446, y: 132, label: "left-[61%] top-[36%]", highlight: true },
+  { name: "Saldanha Bay", x: 80, y: 168 },
+  { name: "Cape Town", x: 100, y: 230 },
+  { name: "Ngqura", x: 300, y: 222 },
+  { name: "Durban", x: 388, y: 176 },
+  { name: "Richards Bay", x: 440, y: 132, highlight: true },
 ];
 
 const facts = [
@@ -31,7 +31,7 @@ export function PortMap() {
             className="fill-ink-2"
           />
           <path
-            d="M60 232C150 222 230 238 330 214C410 196 470 150 505 96"
+            d="M60 232C150 222 230 238 330 214C410 196 480 170 520 140"
             fill="none"
             strokeWidth="2"
             strokeDasharray="6 7"
@@ -42,7 +42,11 @@ export function PortMap() {
           ))}
         </svg>
         {ports.map((p) => (
-          <span key={p.name} className={`absolute whitespace-nowrap text-xs font-semibold ${p.label}`}>
+          <span
+            key={p.name}
+            className="absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap text-xs font-semibold"
+            style={{ left: `${(p.x / 520) * 100}%`, top: `${(p.y / 270) * 100}%` }}
+          >
             {p.name}
           </span>
         ))}
