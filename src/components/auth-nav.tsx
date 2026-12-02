@@ -6,10 +6,10 @@ export function AuthNav() {
     <div className="flex items-center gap-4 text-sm font-semibold">
       <Show when="signed-out">
         <Link href="/sign-in" className="py-1 hover:text-sky">
-          Sign in
+          Marketplace sign in
         </Link>
         <Link href="/sign-up" className="rounded-auk-sm border border-sky px-3 py-1 hover:bg-ink-2">
-          Sign up
+          Join the marketplace
         </Link>
       </Show>
       <Show when="signed-in">

@@ -1,0 +1,33 @@
+import { eq } from "drizzle-orm";
+import { DocumentList } from "@/components/document-list";
+import { StatusBadge } from "@/components/status-badge";
+import { card } from "@/components/ui";
+import { getDb } from "@/db";
+import { supplierProfiles } from "@/db/schema";
+import { tiers } from "@/lib/documents";
+import { getDocs } from "@/lib/supplier-data";
+
+// orgId must come from syncActiveOrg, never from the request.
+export async function SupplierStatus({ orgId, children }: { orgId: string; children: React.ReactNode }) {
+  const [[profile], docs] = await Promise.all([
+    getDb().select().from(supplierProfiles).where(eq(supplierProfiles.orgId, orgId)),
+    getDocs(orgId),
+  ]);
+  if (!profile) return null;
+
+  return (
+    <section className={`${card} grid max-w-xl gap-3 p-6`}>
+      <h2 className="text-xl font-bold text-ink">Supplier onboarding</h2>
+      <p className="flex items-center gap-3">
+        Status <StatusBadge status={profile.status} />
+      </p>
+      <p>Tier: {profile.status === "approved" ? tiers[profile.tier] : "Not set"}</p>
+      {profile.status === "rejected" && profile.decisionReason && (
+        <p className="text-danger">Reason: {profile.decisionReason}</p>
+      )}
+      {children}
+      <h3 className="font-bold text-ink">Documents</h3>
+      <DocumentList docs={docs} />
+    </section>
+  );
+}

@@ -27,7 +27,7 @@ const moment = (name: string) => timestamp(name, { withTimezone: true });
 
 export const orgType = pgEnum("org_type", ["buyer", "supplier"]);
 export const supplierTier = pgEnum("supplier_tier", ["listed", "verified", "auk_verified"]);
-export const supplierStatus = pgEnum("supplier_status", ["pending", "approved", "rejected"]);
+export const supplierStatus = pgEnum("supplier_status", ["draft", "pending", "approved", "rejected"]);
 export const docStatus = pgEnum("doc_status", ["pending", "accepted", "rejected"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "published"]);
 export const rfqVisibility = pgEnum("rfq_visibility", ["open", "targeted"]);
@@ -70,7 +70,11 @@ export const supplierProfiles = pgTable(
     website: text("website"),
     countries: textList("countries"),
     ports: textList("ports"),
+    // New rows are inserted as "draft"; see src/lib/org.ts.
     status: supplierStatus("status").notNull().default("pending"),
+    consentAt: moment("consent_at"),
+    submittedAt: moment("submitted_at"),
+    decisionReason: text("decision_reason"),
   },
   (t) => [
     index("supplier_profiles_status_tier_idx").on(t.status, t.tier),
@@ -89,6 +93,7 @@ export const verificationDocs = pgTable(
     status: docStatus("status").notNull().default("pending"),
     reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewedAt: moment("reviewed_at"),
+    rejectionReason: text("rejection_reason"),
     expiresAt: moment("expires_at"),
   },
   (t) => [
@@ -114,6 +119,19 @@ const categoryRef = () =>
   uuid("category_id")
     .notNull()
     .references(() => categories.id, { onDelete: "restrict" });
+
+export const supplierCategories = pgTable(
+  "supplier_categories",
+  {
+    ...base,
+    orgId: orgRef("org_id"),
+    categoryId: categoryRef(),
+  },
+  (t) => [
+    uniqueIndex("supplier_categories_org_category_idx").on(t.orgId, t.categoryId),
+    index("supplier_categories_category_idx").on(t.categoryId),
+  ],
+);
 
 export const listings = pgTable(
   "listings",

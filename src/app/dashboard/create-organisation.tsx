@@ -3,10 +3,8 @@
 import { useOrganizationList } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
-import { buttonPrimary } from "@/components/ui";
+import { buttonPrimary, field } from "@/components/ui";
 import { createOrganisation, type CreateOrgState } from "./actions";
-
-const field = "w-full rounded-auk-sm border border-border bg-surface px-3 py-2";
 
 export function CreateOrganisation() {
   const [state, action, pending] = useActionState<CreateOrgState, FormData>(createOrganisation, {});
