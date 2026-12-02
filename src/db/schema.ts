@@ -1,0 +1,229 @@
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  date,
+  index,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const base = {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+const textList = (name: string) => text(name).array().notNull().default(sql`'{}'::text[]`);
+const moment = (name: string) => timestamp(name, { withTimezone: true });
+
+export const orgType = pgEnum("org_type", ["buyer", "supplier"]);
+export const supplierTier = pgEnum("supplier_tier", ["listed", "verified", "auk_verified"]);
+export const supplierStatus = pgEnum("supplier_status", ["pending", "approved", "rejected"]);
+export const docStatus = pgEnum("doc_status", ["pending", "accepted", "rejected"]);
+export const listingStatus = pgEnum("listing_status", ["draft", "published"]);
+export const rfqVisibility = pgEnum("rfq_visibility", ["open", "targeted"]);
+export const rfqStatus = pgEnum("rfq_status", ["draft", "open", "awarded", "closed", "cancelled"]);
+export const quoteStatus = pgEnum("quote_status", ["submitted", "withdrawn", "accepted", "declined"]);
+
+export const users = pgTable("users", {
+  ...base,
+  clerkUserId: text("clerk_user_id").notNull().unique(),
+  email: text("email").notNull(),
+  name: text("name"),
+});
+
+export const orgs = pgTable(
+  "orgs",
+  {
+    ...base,
+    clerkOrgId: text("clerk_org_id").notNull().unique(),
+    type: orgType("type").notNull(),
+    name: text("name").notNull(),
+    country: text("country"),
+    // Allowed values TBC, so plain text for now.
+    status: text("status").notNull().default("pending"),
+  },
+  (t) => [index("orgs_type_status_idx").on(t.type, t.status)],
+);
+
+const orgRef = (name: string) =>
+  uuid(name)
+    .notNull()
+    .references(() => orgs.id, { onDelete: "cascade" });
+
+export const supplierProfiles = pgTable(
+  "supplier_profiles",
+  {
+    ...base,
+    orgId: orgRef("org_id").unique(),
+    tier: supplierTier("tier").notNull().default("listed"),
+    summary: text("summary"),
+    website: text("website"),
+    countries: textList("countries"),
+    ports: textList("ports"),
+    status: supplierStatus("status").notNull().default("pending"),
+  },
+  (t) => [
+    index("supplier_profiles_status_tier_idx").on(t.status, t.tier),
+    index("supplier_profiles_countries_idx").using("gin", t.countries),
+    index("supplier_profiles_ports_idx").using("gin", t.ports),
+  ],
+);
+
+export const verificationDocs = pgTable(
+  "verification_docs",
+  {
+    ...base,
+    orgId: orgRef("org_id"),
+    docType: text("doc_type").notNull(),
+    fileUrl: text("file_url").notNull(),
+    status: docStatus("status").notNull().default("pending"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: moment("reviewed_at"),
+    expiresAt: moment("expires_at"),
+  },
+  (t) => [
+    index("verification_docs_org_idx").on(t.orgId),
+    index("verification_docs_status_idx").on(t.status),
+    index("verification_docs_reviewed_by_idx").on(t.reviewedBy),
+    index("verification_docs_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    ...base,
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, { onDelete: "restrict" }),
+  },
+  (t) => [index("categories_parent_idx").on(t.parentId)],
+);
+
+const categoryRef = () =>
+  uuid("category_id")
+    .notNull()
+    .references(() => categories.id, { onDelete: "restrict" });
+
+export const listings = pgTable(
+  "listings",
+  {
+    ...base,
+    supplierOrgId: orgRef("supplier_org_id"),
+    categoryId: categoryRef(),
+    title: text("title").notNull(),
+    description: text("description"),
+    countries: textList("countries"),
+    ports: textList("ports"),
+    status: listingStatus("status").notNull().default("draft"),
+  },
+  (t) => [
+    index("listings_supplier_idx").on(t.supplierOrgId),
+    index("listings_category_status_idx").on(t.categoryId, t.status),
+    index("listings_countries_idx").using("gin", t.countries),
+    index("listings_ports_idx").using("gin", t.ports),
+  ],
+);
+
+export const rfqs = pgTable(
+  "rfqs",
+  {
+    ...base,
+    buyerOrgId: orgRef("buyer_org_id"),
+    categoryId: categoryRef(),
+    title: text("title").notNull(),
+    details: text("details"),
+    country: text("country"),
+    port: text("port"),
+    deadline: moment("deadline"),
+    visibility: rfqVisibility("visibility").notNull().default("targeted"),
+    status: rfqStatus("status").notNull().default("draft"),
+  },
+  (t) => [
+    index("rfqs_buyer_idx").on(t.buyerOrgId),
+    index("rfqs_category_idx").on(t.categoryId),
+    index("rfqs_status_deadline_idx").on(t.status, t.deadline),
+  ],
+);
+
+const rfqRef = () =>
+  uuid("rfq_id")
+    .notNull()
+    .references(() => rfqs.id, { onDelete: "cascade" });
+
+export const rfqInvites = pgTable(
+  "rfq_invites",
+  {
+    ...base,
+    rfqId: rfqRef(),
+    supplierOrgId: orgRef("supplier_org_id"),
+  },
+  (t) => [
+    uniqueIndex("rfq_invites_rfq_supplier_idx").on(t.rfqId, t.supplierOrgId),
+    index("rfq_invites_supplier_idx").on(t.supplierOrgId),
+  ],
+);
+
+export const quotes = pgTable(
+  "quotes",
+  {
+    ...base,
+    rfqId: rfqRef(),
+    supplierOrgId: orgRef("supplier_org_id"),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    currency: text("currency").notNull(),
+    validUntil: date("valid_until"),
+    notes: text("notes"),
+    status: quoteStatus("status").notNull().default("submitted"),
+  },
+  (t) => [
+    index("quotes_rfq_idx").on(t.rfqId),
+    index("quotes_supplier_idx").on(t.supplierOrgId),
+  ],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    ...base,
+    rfqId: rfqRef(),
+    quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "cascade" }),
+    senderUserId: uuid("sender_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    body: text("body").notNull(),
+  },
+  (t) => [
+    index("messages_rfq_created_idx").on(t.rfqId, t.createdAt),
+    index("messages_quote_idx").on(t.quoteId),
+    index("messages_sender_idx").on(t.senderUserId),
+  ],
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    ...base,
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: uuid("entity_id"),
+    // Do not put personal data in meta (POPIA).
+    meta: jsonb("meta"),
+  },
+  (t) => [
+    index("audit_log_entity_idx").on(t.entity, t.entityId),
+    index("audit_log_actor_idx").on(t.actorUserId),
+    index("audit_log_created_idx").on(t.createdAt),
+  ],
+);

@@ -25,3 +25,15 @@ Work on `phase2`. `main` auto-deploys, so never push to it directly.
 ## Brand rule
 
 Follow `DESIGN.md`. Never edit `design/` (the designers' repo).
+
+## Login and database
+
+Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `DATABASE_URL` in `.env.local` (and in Vercel).
+
+```bash
+npm run db:generate  # new migration from src/db/schema.ts
+npm run db:migrate   # apply migrations in drizzle/
+npm run db:seed      # categories, safe to re-run
+```
+
+In Clerk: enable Organizations with membership optional. A platform admin has `{"role": "admin"}` in user public metadata.

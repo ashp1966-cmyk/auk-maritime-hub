@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AuthNav } from "./auth-nav";
 import { Logo } from "./logo";
 import { wrap } from "./ui";
 
@@ -25,6 +27,9 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
+        <Suspense fallback={<div className="h-8" />}>
+          <AuthNav />
+        </Suspense>
       </div>
     </header>
   );
