@@ -75,7 +75,7 @@ export async function submitQuote(_: ActionState, form: FormData): Promise<Actio
   ]);
   const revision = result.rows[0]?.revision;
   if (!revision) return { error: "This request no longer accepts quotes." };
-  if (revision === 1) notifyNewQuote(rfqId);
+  if (revision === 1) notifyNewQuote(rfqId, supplier.orgId);
   refresh();
   return { ok: revision === 1 ? "Quote sent." : "Quote revised." };
 }

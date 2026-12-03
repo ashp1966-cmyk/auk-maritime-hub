@@ -1,5 +1,7 @@
 import { ActionForm } from "@/components/action-form";
+import { PlaceOptions } from "@/components/place-options";
 import { buttonPrimary, buttonSecondary, field } from "@/components/ui";
+import { categoryLabel, otherDetailsMin } from "@/lib/categories";
 import { getApprovedSupplierOptions } from "@/lib/directory";
 import { getServiceCategories } from "@/lib/supplier-data";
 import { saveRfq } from "./actions";
@@ -35,7 +37,7 @@ export async function RfqForm({ defaults = {} }: { defaults?: RfqDefaults }) {
           <option value="">Choose a category</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {categoryLabel(c)}
             </option>
           ))}
         </select>
@@ -45,19 +47,20 @@ export async function RfqForm({ defaults = {} }: { defaults?: RfqDefaults }) {
         <input name="title" required maxLength={150} defaultValue={defaults.title} className={field} />
       </label>
       <label className={label}>
-        Details (leave out personal information)
+        Details (leave out personal information; at least {otherDetailsMin} characters for Other)
         <textarea name="details" rows={6} maxLength={4000} defaultValue={defaults.details ?? ""} className={field} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={label}>
           Country
-          <input name="country" maxLength={80} defaultValue={defaults.country ?? ""} className={field} />
+          <input name="country" list="country-options" maxLength={80} defaultValue={defaults.country ?? ""} className={field} />
         </label>
         <label className={label}>
           Port
-          <input name="port" maxLength={80} defaultValue={defaults.port ?? ""} className={field} />
+          <input name="port" list="port-options" maxLength={80} defaultValue={defaults.port ?? ""} className={field} />
         </label>
       </div>
+      <PlaceOptions />
       <label className={label}>
         Response deadline
         <input name="deadline" type="date" required defaultValue={defaults.deadline} className={field} />

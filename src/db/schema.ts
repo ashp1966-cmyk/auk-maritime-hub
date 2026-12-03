@@ -116,6 +116,8 @@ export const categories = pgTable(
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, { onDelete: "restrict" }),
+    // Display order among siblings.
+    sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("categories_parent_idx").on(t.parentId)],
 );

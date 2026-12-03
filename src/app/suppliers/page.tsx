@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SimplePage } from "@/components/simple-page";
 import { TierBadge } from "@/components/tier-badge";
 import { buttonSecondary, card, field } from "@/components/ui";
+import { categoryLabel } from "@/lib/categories";
 import {
   filterSchema,
   getCategoryNames,
@@ -14,11 +15,12 @@ import {
   type Filters,
 } from "@/lib/directory";
 import { tiers } from "@/lib/documents";
+import { countryKey, portKey } from "@/lib/ports";
 import { getServiceCategories } from "@/lib/supplier-data";
 
 export const metadata: Metadata = {
   title: "Supplier directory",
-  description: "Approved maritime suppliers on AUK Maritime Hub: inspections and training, by country and port.",
+  description: "Approved maritime suppliers on AUK Maritime Hub: inspections, audits, training and marine services, by country and port.",
   alternates: { canonical: "/suppliers" },
 };
 
@@ -60,8 +62,9 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
   const names = await getCategoryNames(rows.map((r) => r.orgId));
   const filtered = [filters.q, filters.category, filters.country, filters.port, filters.tier].some(Boolean);
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  // Use the option's spelling when the address differs only by case.
-  const match = (list: string[], value: string) => list.find((i) => i.toLowerCase() === value.toLowerCase()) ?? value;
+  // Use the option's spelling when the address spells the same place differently.
+  const match = (list: string[], value: string, key: (text: string) => string) =>
+    list.find((i) => key(i) === key(value)) ?? value;
 
   return (
     <>
@@ -70,9 +73,9 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
           Search name or summary
           <input key={filters.q} name="q" type="search" maxLength={100} defaultValue={filters.q} className={field} />
         </label>
-        <Select name="category" text="Category" value={filters.category} options={categories.map((c) => [c.id, c.name])} />
-        <Select name="country" text="Country" value={match(countries, filters.country)} options={countries.map((c) => [c, c])} />
-        <Select name="port" text="Port" value={match(ports, filters.port)} options={ports.map((p) => [p, p])} />
+        <Select name="category" text="Category" value={filters.category} options={categories.map((c) => [c.id, categoryLabel(c)])} />
+        <Select name="country" text="Country" value={match(countries, filters.country, countryKey)} options={countries.map((c) => [c, c])} />
+        <Select name="port" text="Port" value={match(ports, filters.port, portKey)} options={ports.map((p) => [p, p])} />
         <Select name="tier" text="Tier" value={filters.tier} options={Object.entries(tiers)} />
         <div className="flex flex-wrap items-end gap-4">
           <button type="submit" className={buttonSecondary}>

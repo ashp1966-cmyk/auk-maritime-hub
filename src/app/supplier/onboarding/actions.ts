@@ -11,6 +11,7 @@ import { syncUser } from "@/lib/auth";
 import { matchesSignature, uploadsConfigured } from "@/lib/blob";
 import { docTypeKeys, docTypeLabel, fileTypes, isEditable, maxFileBytes, requiredDocs } from "@/lib/documents";
 import { getSupplierAdmin } from "@/lib/org";
+import { countryKey, normaliseCountry, normalisePort, portKey } from "@/lib/ports";
 import { getDocs, getServiceCategories, getSupplierCategories } from "@/lib/supplier-data";
 
 const notAllowed = { error: "You cannot change this profile. It may already be submitted." };
@@ -25,19 +26,23 @@ async function editableSupplier() {
 const editableProfile = (orgId: string) =>
   and(eq(supplierProfiles.orgId, orgId), inArray(supplierProfiles.status, ["draft", "rejected"]));
 
-// Comma or newline separated text to a de-duplicated list.
-const tags = z
-  .string()
-  .transform((value) => [...new Set(value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean))])
-  .pipe(z.array(z.string().max(80, "Each entry can be up to 80 characters.")).max(100, "Use up to 100 entries."));
+// Comma or newline separated text to one entry per place, in the register's spelling where known.
+const tags = (normalise: (text: string) => string, key: (text: string) => string) =>
+  z
+    .string()
+    .transform((value) => {
+      const entries = value.split(/[,\n]/).map(normalise).filter(Boolean);
+      return [...new Map(entries.map((item) => [key(item), item])).values()];
+    })
+    .pipe(z.array(z.string().max(80, "Each entry can be up to 80 characters.")).max(100, "Use up to 100 entries."));
 
 const profileSchema = z.object({
   summary: z.string().trim().max(2000, "Keep the summary under 2000 characters."),
   website: z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(300)], {
     error: "Enter a full web address starting with https://",
   }),
-  countries: tags,
-  ports: tags,
+  countries: tags(normaliseCountry, countryKey),
+  ports: tags(normalisePort, portKey),
   categories: z.array(z.uuid()).max(50),
 });
 

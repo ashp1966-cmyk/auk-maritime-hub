@@ -7,8 +7,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
+import { otherDetailsMin, otherSlug } from "@/lib/categories";
 import { getApprovedSupplierOptions } from "@/lib/directory";
 import { notifyAward, notifyRfqPublished } from "@/lib/notify";
+import { normaliseCountry, normalisePort } from "@/lib/ports";
 import { getActorId, getBuyer, getBuyerRfq } from "@/lib/rfq";
 import { getServiceCategories } from "@/lib/supplier-data";
 
@@ -24,8 +26,8 @@ const rfqSchema = z.object({
   categoryId: z.uuid("Choose a category."),
   title: z.string().trim().min(1, "Enter a title.").max(150, "Keep the title under 150 characters."),
   details: z.string().trim().max(4000, "Keep the details under 4000 characters."),
-  country: place,
-  port: place,
+  country: place.transform(normaliseCountry),
+  port: place.transform(normalisePort),
   // The deadline is the end of the chosen day, South African time.
   deadline: z.iso
     .date("Choose a response deadline.")
@@ -40,6 +42,8 @@ const publishStatement = (id: string, buyerOrgId: string, actorId: string) => sq
   with changed as (
     update rfqs set status = 'open', published_at = now(), updated_at = now()
     where id = ${id} and buyer_org_id = ${buyerOrgId} and status = 'draft' and deadline > now()
+      and (length(btrim(coalesce(details, ''))) >= ${otherDetailsMin} or not exists (
+        select 1 from categories c where c.id = rfqs.category_id and c.slug = ${otherSlug}))
       and (visibility = 'open' or exists (
         select 1 from rfq_invites i
         join supplier_profiles p on p.org_id = i.supplier_org_id and p.status = 'approved'
@@ -73,8 +77,10 @@ export async function saveRfq(_: ActionState, form: FormData): Promise<ActionSta
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { intent, categoryId, title, details, country, port, deadline, visibility } = parsed.data;
 
-  if (!(await getServiceCategories()).some((c) => c.id === categoryId)) {
-    return { error: "Choose a category from the list." };
+  const category = (await getServiceCategories()).find((c) => c.id === categoryId);
+  if (!category) return { error: "Choose a category from the list." };
+  if (category.slug === otherSlug && details.length < otherDetailsMin) {
+    return { error: `For Other, describe what you need in Details (at least ${otherDetailsMin} characters).` };
   }
   const invited = visibility === "targeted" ? [...new Set(parsed.data.suppliers)] : [];
   if (invited.length) {
@@ -169,7 +175,7 @@ export async function changeRfq(_: ActionState, form: FormData): Promise<ActionS
     return {
       error:
         intent === "publish"
-          ? "Not published. The deadline must be in the future and a targeted request needs an approved supplier."
+          ? "Not published. Check that the deadline is in the future, a targeted request has an approved supplier and a request in Other has details."
           : "This request can no longer be changed.",
     };
   }

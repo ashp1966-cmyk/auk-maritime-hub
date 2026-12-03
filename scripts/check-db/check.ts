@@ -1,14 +1,18 @@
 import { sql, type SQL } from "drizzle-orm";
 import { changeRfq, awardQuote, saveRfq } from "@/app/buyer/actions";
 import { sendMessage } from "@/app/messages/actions";
+import { saveProfile } from "@/app/supplier/onboarding/actions";
 import { submitQuote } from "@/app/supplier/requests/actions";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
+import { seedCategories } from "@/db/categories-seed";
 import { readThreadAsAdmin } from "@/lib/admin-thread";
 import * as dir from "@/lib/directory";
+import * as ports from "@/lib/ports";
 import * as msg from "@/lib/messages";
 import * as quoteQueries from "@/lib/quotes";
 import * as rfq from "@/lib/rfq";
+import { getServiceCategories } from "@/lib/supplier-data";
 import { who } from "./stubs/clerk";
 import { mail, outbox } from "./stubs/resend";
 import { flush, queued } from "./stubs/server";
@@ -210,7 +214,7 @@ async function main() {
     outcome.find((r) => r.org === s2)?.status === "declined" && (await rfq.getBuyerRfq(buyer.orgId, open))?.status === "awarded");
   outbox.length = 0;
   await flush();
-  ok("award emails to both quoting suppliers", outbox.map((m) => m.subject).sort().join("|") === "Your quote was awarded|Your quote was not awarded");
+  ok("award emails to both quoting suppliers", outbox.map((m) => m.subject).sort().join("|") === "Request awarded: Technical inspection|Request update: Technical inspection");
   supplier(2);
   ok("quoting supplier still sees the awarded request", await rfq.getSupplierRfq(s2, open));
   ok("no revision after award", (await quote(open, "1")).error);
@@ -263,6 +267,88 @@ async function main() {
   ok("public row has business fields only",
     Object.keys((await dir.getPublicSupplier(profile.id))!).join() === "id,orgId,name,summary,website,countries,ports,tier");
   ok("redaction", dir.redactContacts("a@b.co.za +27 67 045 1672 ISO 9001:2015") === "[removed] [removed] ISO 9001:2015");
+  console.log("-- categories");
+  const snapshot = () => q(sql`select id, slug, name, parent_id, sort_order from categories order by slug`);
+  const first = await seedCategories();
+  const before = JSON.stringify(await snapshot());
+  ok("seed twice: same row count, ids, slugs and order",
+    (await seedCategories()) === first && JSON.stringify(await snapshot()) === before);
+  const list = await getServiceCategories();
+  const top = list.filter((c) => !c.parentId);
+  ok("17 top-level categories, Inspections first, Training second, Other last",
+    top.length === 17 && top[0].slug === "inspections" && top[1].slug === "training" && list.at(-1)!.slug === "other");
+  ok("four children directly under Inspections", list.slice(1, 5).every((c) => c.parentId === top[0].id));
+  ok("a parent category covers suppliers in its children", (await find({ category: top[0].id, country: "zzland" })).length === 2);
+
+  const otherId = top.at(-1)!.id;
+  as("zz_buyer2");
+  ok("Other without details refused", (await save({ categoryId: otherId })).error);
+  ok("Other with 19 characters refused, draft too",
+    (await save({ categoryId: otherId, intent: "draft", details: `  ${"x".repeat(19)}  ` })).error);
+  ok("Other with 20 characters accepted", (await save({ categoryId: otherId, details: "x".repeat(20) })).id);
+  ok("other categories keep details optional", (await save(category)).id);
+  const bare = (await save({ categoryId: otherId, intent: "draft", details: "x".repeat(20) })).id!;
+  await q(sql`update rfqs set details = 'short' where id = ${bare}`);
+  ok("publishing a draft in Other without details refused", (await change(bare, "publish")).error);
+
+  console.log("-- ports");
+  ok("26 ports in 13 countries", ports.portCount === 26 && ports.countryCount === 13);
+  ok("case, accents and spaces ignored",
+    ports.normalisePort("  san   PEDRO ") === "San Pédro" && ports.normalisePort("lome") === "Lomé" &&
+    ports.normaliseCountry("cote d’ivoire") === "Côte d'Ivoire" && ports.normalisePort("coega") === "Ngqura (Coega)");
+  ok("unknown places are only trimmed", ports.normalisePort("  Rotterdam  ") === "Rotterdam" && ports.normaliseCountry(" zzLand ") === "zzLand");
+  const placed = (await save({ ...category, country: " cote d'ivoire ", port: "SAN PEDRO" })).id!;
+  const [stored] = await q(sql`select country, port from rfqs where id = ${placed}`);
+  ok("request stores the register spelling", stored.country === "Côte d'Ivoire" && stored.port === "San Pédro");
+  ok("coverage match ignores accents",
+    rfq.matchesCoverage({ country: null, port: "San Pédro" }, { countries: [], ports: ["san pedro"] }));
+
+  await q(sql`update supplier_profiles set status = 'draft' where org_id = ${s1}`);
+  as("zz_s1", "supplier", "org:admin", "zz_zz_s1");
+  await saveProfile({}, form({ summary: "zz", website: "", countries: "south africa, South Africa ", ports: "durban,  Zzport ", categories: tech.id }));
+  const [profileRow] = await q(sql`select array_to_string(countries, '|') as c, array_to_string(ports, '|') as p
+    from supplier_profiles where org_id = ${s1}`);
+  ok("profile stores normalised, de-duplicated places", profileRow.c === "South Africa" && profileRow.p === "Durban|Zzport");
+  await q(sql`update supplier_profiles set status = 'approved', ports = '{durban}' where org_id = ${s1}`);
+  await q(sql`update supplier_profiles set ports = '{"  Durban "}' where org_id = ${s2}`);
+  const options = await dir.getPlaces("ports");
+  ok("one Durban option, register ports listed",
+    options.filter((o) => o.toLowerCase().trim() === "durban").join() === "Durban" && options.includes("Victoria"));
+  const durban = await find({ port: "DURBAN" });
+  ok("filter finds every stored spelling", durban.includes(s1) && durban.includes(s2));
+
+  console.log("-- notification wording");
+  await flush();
+  outbox.length = 0;
+  await q(sql`delete from messages where sender_org_id in (${testOrgs})`);
+  as("zz_buyer2", "buyer", "org:admin", "zz_fresh_buyer");
+  const secret = (await save({ ...category, title: "zzSecretTitle", details: "zzSecretDetails", country: "kenya", port: "mombasa" })).id!;
+  const sent = async () => {
+    await flush();
+    return outbox.splice(0);
+  };
+  const published = await sent();
+  supplier(1, "zz_fresh_supplier");
+  await quote(secret, "1234.5");
+  const quoted = await sent();
+  await send(secret, s1, "zzSupplierText");
+  const toBuyer = await sent();
+  as("zz_buyer2", "buyer", "org:admin", "zz_fresh_buyer");
+  await send(secret, s1, "zzBuyerText");
+  const toSupplier = await sent();
+  await award(secret, (await quoteQueries.getOwnQuote(s1, secret))!.id);
+  const awarded = await sent();
+
+  ok("new request subject and body", published.length > 0 && published.every((m) => m.subject === "New request: Technical inspection" &&
+    ["Category: Technical inspection", "Country: Kenya", "Port: Mombasa", "Response deadline: 2027-06-01", secret].every((t) => m.text.includes(t))));
+  ok("new quote subject and body", quoted.length === 1 && quoted[0].subject === "New quote on: zzSecretTitle" &&
+    quoted[0].text.includes("zz test zz_s1") && quoted[0].text.includes("USD 1"));
+  ok("message subject to buyer", toBuyer[0]?.subject === "New message on: zzSecretTitle");
+  ok("message subject to supplier", toSupplier[0]?.subject === "New message about a request: Technical inspection");
+  ok("award subject", awarded[0]?.subject === "Request awarded: Technical inspection");
+  const supplierMail = [...published, ...toSupplier, ...awarded];
+  ok("supplier emails hold no buyer name, title, request or message text",
+    supplierMail.every((m) => !/zz_buyer|zzSecret|zzBuyerText/.test(`${m.subject} ${m.text}`)));
 }
 
 async function run() {

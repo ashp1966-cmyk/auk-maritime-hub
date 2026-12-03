@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { DocumentList } from "@/components/document-list";
+import { PlaceList } from "@/components/place-list";
 import { ProfileDetails } from "@/components/profile-details";
 import { SimplePage } from "@/components/simple-page";
 import { StatusBadge } from "@/components/status-badge";
@@ -12,6 +13,7 @@ import { buttonPrimary, buttonSecondary, card, field } from "@/components/ui";
 import { uploadsConfigured } from "@/lib/blob";
 import { isEditable } from "@/lib/documents";
 import { getSupplierAdmin } from "@/lib/org";
+import { allPorts, countries } from "@/lib/ports";
 import { getDocs, getServiceCategories, getSupplierCategories } from "@/lib/supplier-data";
 import { removeDocument, saveProfile, submitProfile } from "./actions";
 import { UploadForm } from "./upload-form";
@@ -60,19 +62,25 @@ async function Onboarding() {
               Website (optional)
               <input name="website" type="url" maxLength={300} defaultValue={profile.website ?? ""} className={field} />
             </label>
-            <label className="grid gap-1 text-sm font-semibold">
-              Countries served (separate with commas)
-              <textarea name="countries" rows={2} defaultValue={profile.countries.join(", ")} className={field} />
-            </label>
-            <label className="grid gap-1 text-sm font-semibold">
-              Ports served (separate with commas)
-              <textarea name="ports" rows={2} defaultValue={profile.ports.join(", ")} className={field} />
-            </label>
+            <PlaceList
+              name="countries"
+              label="Countries served (separate with commas)"
+              addLabel="Add a country from the port register"
+              suggestions={countries.map((c) => c.name)}
+              defaultValue={profile.countries.join(", ")}
+            />
+            <PlaceList
+              name="ports"
+              label="Ports served (separate with commas)"
+              addLabel="Add a port from the port register"
+              suggestions={allPorts.map((p) => p.name)}
+              defaultValue={profile.ports.join(", ")}
+            />
             <fieldset className="grid gap-1">
               <legend className="mb-1 text-sm font-semibold">Service categories</legend>
               {options.length === 0 && <p className="text-text-2">No categories are set up yet.</p>}
               {options.map((c) => (
-                <label key={c.id} className="flex items-center gap-2">
+                <label key={c.id} className={`flex items-center gap-2 ${c.parentId ? "ml-6" : ""}`}>
                   <input type="checkbox" name="categories" value={c.id} defaultChecked={chosenIds.has(c.id)} />
                   {c.name}
                 </label>

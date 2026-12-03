@@ -1,5 +1,6 @@
 import { Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
+import { PortCoverage } from "@/components/port-coverage";
 import { PortMap } from "@/components/port-map";
 import { RequestForm } from "@/components/request-form";
 import { buttonPrimary, buttonSecondary, card, wrap } from "@/components/ui";
@@ -222,6 +223,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <PortCoverage />
     </>
   );
 }

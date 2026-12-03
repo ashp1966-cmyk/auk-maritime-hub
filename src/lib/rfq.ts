@@ -5,7 +5,9 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { categories, messages, quotes, rfqInvites, rfqs, supplierCategories, supplierProfiles, users } from "@/db/schema";
 import { syncUser } from "./auth";
+import { coversCategory } from "./categories";
 import { syncActiveOrg } from "./org";
+import { countryKey, portKey } from "./ports";
 
 const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
@@ -68,7 +70,7 @@ export async function getBuyerRfq(buyerOrgId: string, id: string) {
 // Otherwise: open visibility, still open and in date, in one of its categories.
 export function visibleTo(supplierOrgId: string) {
   const invited = sql`exists (select 1 from ${rfqInvites} where ${rfqInvites.rfqId} = ${rfqs.id} and ${rfqInvites.supplierOrgId} = ${supplierOrgId})`;
-  const inCategory = sql`exists (select 1 from ${supplierCategories} where ${supplierCategories.categoryId} = ${rfqs.categoryId} and ${supplierCategories.orgId} = ${supplierOrgId})`;
+  const inCategory = sql`exists (select 1 from ${supplierCategories} where ${coversCategory(rfqs.categoryId)} and ${supplierCategories.orgId} = ${supplierOrgId})`;
   const quoted = sql`exists (select 1 from ${quotes} where ${quotes.rfqId} = ${rfqs.id} and ${quotes.supplierOrgId} = ${supplierOrgId})`;
   const messaged = sql`exists (select 1 from ${messages} where ${messages.rfqId} = ${rfqs.id} and ${messages.supplierOrgId} = ${supplierOrgId})`;
   return and(
@@ -95,7 +97,7 @@ export function matchesCoverage(
   rfq: { country: string | null; port: string | null },
   profile: { countries: string[]; ports: string[] },
 ) {
-  const has = (list: string[], value: string | null) =>
-    !!value && list.some((item) => item.trim().toLowerCase() === value.trim().toLowerCase());
-  return has(profile.countries, rfq.country) || has(profile.ports, rfq.port);
+  const has = (list: string[], value: string | null, key: (text: string) => string) =>
+    !!value && list.some((item) => key(item) === key(value));
+  return has(profile.countries, rfq.country, countryKey) || has(profile.ports, rfq.port, portKey);
 }

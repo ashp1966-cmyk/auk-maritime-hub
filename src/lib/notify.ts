@@ -2,8 +2,12 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "@/db";
-import { quotes, rfqInvites, rfqs, supplierCategories, supplierProfiles } from "@/db/schema";
+import { categories, orgs, quotes, rfqInvites, rfqs, supplierCategories, supplierProfiles } from "@/db/schema";
+import { coversCategory } from "./categories";
+import { redactContacts } from "./directory";
+import { formatDate } from "./documents";
 import { sendEmail, type Email } from "./email";
+import { formatAmount } from "./quote-options";
 
 // Resend limits how fast messages may be sent.
 const pause = () => new Promise((resolve) => setTimeout(resolve, process.env.RESEND_API_KEY ? 600 : 0));
@@ -23,9 +27,16 @@ function later(build: () => Promise<Email[]>) {
 }
 
 async function getRfq(rfqId: string) {
-  const [rfq] = await getDb().select().from(rfqs).where(eq(rfqs.id, rfqId));
-  return rfq;
+  const [row] = await getDb()
+    .select({ rfq: rfqs, category: categories.name })
+    .from(rfqs)
+    .innerJoin(categories, eq(categories.id, rfqs.categoryId))
+    .where(eq(rfqs.id, rfqId));
+  return row && { ...row.rfq, category: row.category };
 }
+
+// Suppliers are told the category only: never the title, the request text or who the buyer is.
+const subjectFor = (start: string, name: string) => `${start}: ${name.replace(/\s+/g, " ").trim()}`;
 
 const supplierPath = (rfqId: string) => `/supplier/requests/${rfqId}`;
 const buyerPath = (rfqId: string) => `/buyer/rfqs/${rfqId}`;
@@ -44,35 +55,44 @@ export function notifyRfqPublished(rfqId: string) {
           .innerJoin(supplierProfiles, eq(supplierProfiles.orgId, rfqInvites.supplierOrgId))
           .where(and(eq(rfqInvites.rfqId, rfqId), approved))
       : await db
-          .select({ orgId: supplierCategories.orgId })
+          .selectDistinct({ orgId: supplierCategories.orgId })
           .from(supplierCategories)
           .innerJoin(supplierProfiles, eq(supplierProfiles.orgId, supplierCategories.orgId))
-          .where(and(eq(supplierCategories.categoryId, rfq.categoryId), approved));
+          .where(and(coversCategory(rfq.categoryId), approved));
     return suppliers.map(({ orgId }) => ({
       orgId,
       rfqId,
       event: targeted ? "rfq_invitation" : "rfq_match",
-      subject: targeted ? "You are invited to quote" : "A new request matches your services",
-      line: targeted
-        ? "A buyer has invited your organisation to quote on a request."
-        : "A new request for quote has been posted in one of your service categories.",
+      subject: subjectFor("New request", rfq.category),
+      line: [
+        `Category: ${rfq.category}`,
+        // Country and port are free text, so contact details are stripped.
+        `Country: ${redactContacts(rfq.country) || "Not provided"}`,
+        `Port: ${redactContacts(rfq.port) || "Not provided"}`,
+        `Response deadline: ${formatDate(rfq.deadline)}`,
+      ].join("\n"),
       path: supplierPath(rfqId),
     }));
   });
 }
 
-export function notifyNewQuote(rfqId: string) {
+export function notifyNewQuote(rfqId: string, supplierOrgId: string) {
   later(async () => {
     const rfq = await getRfq(rfqId);
-    if (!rfq) return [];
+    const [quote] = await getDb()
+      .select({ supplier: orgs.name, currency: quotes.currency, amount: quotes.amount })
+      .from(quotes)
+      .innerJoin(orgs, eq(orgs.id, quotes.supplierOrgId))
+      .where(and(eq(quotes.rfqId, rfqId), eq(quotes.supplierOrgId, supplierOrgId)));
+    if (!rfq || !quote) return [];
     return [
       {
         orgId: rfq.buyerOrgId,
         adminsOnly: true,
         rfqId,
         event: "quote_received",
-        subject: "New quote received",
-        line: "A supplier has sent a quote on one of your requests.",
+        subject: subjectFor("New quote on", rfq.title),
+        line: `Supplier: ${quote.supplier}\nPrice: ${quote.currency} ${formatAmount(quote.amount)}`,
         path: buyerPath(rfqId),
       },
     ];
@@ -89,7 +109,9 @@ export function notifyNewMessage(rfqId: string, supplierOrgId: string, senderOrg
         orgId: toSupplier ? supplierOrgId : rfq.buyerOrgId,
         rfqId,
         event: "new_message",
-        subject: "New message about a request",
+        subject: toSupplier
+          ? subjectFor("New message about a request", rfq.category)
+          : subjectFor("New message on", rfq.title),
         // The message itself stays on the platform.
         line: "You have a new message on AUK Maritime Hub.",
         path: toSupplier ? supplierPath(rfqId) : `${buyerPath(rfqId)}/messages/${supplierOrgId}`,
@@ -100,6 +122,8 @@ export function notifyNewMessage(rfqId: string, supplierOrgId: string, senderOrg
 
 export function notifyAward(rfqId: string) {
   later(async () => {
+    const rfq = await getRfq(rfqId);
+    if (!rfq) return [];
     const rows = await getDb()
       .select({ orgId: quotes.supplierOrgId, status: quotes.status })
       .from(quotes)
@@ -110,11 +134,11 @@ export function notifyAward(rfqId: string) {
         orgId: q.orgId,
         rfqId,
         event: "award_result",
-        subject: q.status === "accepted" ? "Your quote was awarded" : "Your quote was not awarded",
+        subject: subjectFor(q.status === "accepted" ? "Request awarded" : "Request update", rfq.category),
         line:
           q.status === "accepted"
-            ? "The buyer has awarded the request to your organisation. Agree the contract directly with the buyer."
-            : "The buyer has awarded the request to another supplier.",
+            ? "Your quote was awarded. Agree the contract directly with the buyer."
+            : "The request has been awarded to another supplier.",
         path: supplierPath(rfqId),
       }));
   });

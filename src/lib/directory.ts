@@ -3,6 +3,8 @@ import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { categories, orgs, supplierCategories, supplierProfiles } from "@/db/schema";
+import { categoryOrder, coversCategory } from "./categories";
+import { allPorts, countries, countryKey, normaliseCountry, normalisePort, portKey } from "./ports";
 
 // Everything here is public. Select business fields only: never documents, review notes or contacts.
 export const pageSize = 20;
@@ -27,8 +29,30 @@ export function redactContacts(value: string | null) {
 
 const approved = and(eq(supplierProfiles.status, "approved"), eq(orgs.type, "supplier")) as SQL;
 
-const inList = (column: typeof supplierProfiles.countries | typeof supplierProfiles.ports, value: string) =>
-  sql`exists (select 1 from unnest(${column}) as item where lower(item) = lower(${value}))`;
+type PlaceField = "countries" | "ports";
+
+const places = {
+  countries: { key: countryKey, normalise: normaliseCountry, register: countries.map((c) => c.name) },
+  ports: { key: portKey, normalise: normalisePort, register: allPorts.map((p) => p.name) },
+};
+
+// Distinct values stored by approved suppliers, as typed.
+async function usedPlaces(field: PlaceField) {
+  const { rows } = await getDb().execute<{ item: string }>(sql`
+    select distinct item
+    from ${supplierProfiles}, unnest(${supplierProfiles[field]}) as item
+    where ${supplierProfiles.status} = 'approved'
+    order by item`);
+  return rows.map((r) => r.item);
+}
+
+// Matches every stored spelling of the chosen place.
+async function inList(field: PlaceField, value: string) {
+  const { key } = places[field];
+  const spellings = (await usedPlaces(field)).filter((item) => key(item) === key(value));
+  if (!spellings.length) return sql`false`;
+  return sql`exists (select 1 from unnest(${supplierProfiles[field]}) as item where item in ${spellings})`;
+}
 
 const columns = {
   id: supplierProfiles.id,
@@ -48,11 +72,11 @@ export async function searchSuppliers({ q, category, country, port, tier, page }
   const where: SQL[] = [approved];
   if (category) {
     where.push(
-      sql`exists (select 1 from ${supplierCategories} where ${supplierCategories.orgId} = ${supplierProfiles.orgId} and ${supplierCategories.categoryId} = ${category})`,
+      sql`exists (select 1 from ${supplierCategories} where ${supplierCategories.orgId} = ${supplierProfiles.orgId} and ${coversCategory(category)})`,
     );
   }
-  if (country) where.push(inList(supplierProfiles.countries, country));
-  if (port) where.push(inList(supplierProfiles.ports, port));
+  if (country) where.push(await inList("countries", country));
+  if (port) where.push(await inList("ports", port));
   if (tier) where.push(eq(supplierProfiles.tier, tier));
 
   const order: SQL[] = [];
@@ -88,15 +112,14 @@ export async function getPublicSupplier(id: string) {
   return row ?? null;
 }
 
-// Distinct countries or ports across approved suppliers, ignoring case.
-export async function getPlaces(field: "countries" | "ports") {
-  const { rows } = await getDb().execute<{ item: string }>(sql`
-    select min(item) as item
-    from ${supplierProfiles}, unnest(${supplierProfiles[field]}) as item
-    where ${supplierProfiles.status} = 'approved'
-    group by lower(item)
-    order by lower(item)`);
-  return rows.map((r) => r.item);
+// Filter options: the register plus whatever suppliers have typed, one entry per place.
+export async function getPlaces(field: PlaceField) {
+  const { key, normalise, register } = places[field];
+  const options = new Map<string, string>();
+  for (const item of [...register, ...(await usedPlaces(field)).map(normalise)]) {
+    if (item && !options.has(key(item))) options.set(key(item), item);
+  }
+  return [...options.values()].sort((a, b) => a.localeCompare(b, "en"));
 }
 
 export const getApprovedSupplierOptions = () =>
@@ -114,7 +137,7 @@ export async function getCategoryNames(orgIds: string[]) {
     .from(supplierCategories)
     .innerJoin(categories, eq(categories.id, supplierCategories.categoryId))
     .where(inArray(supplierCategories.orgId, orgIds))
-    .orderBy(asc(categories.name));
+    .orderBy(...categoryOrder);
 }
 
 export const getSitemapSuppliers = () =>

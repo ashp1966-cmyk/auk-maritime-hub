@@ -1,3 +1,5 @@
+import { countryCount, portCount } from "@/lib/ports";
+
 // Labels are HTML, not SVG text, so they stay at 12px or more on small screens.
 const ports = [
   { name: "Saldanha Bay", x: 80, y: 168 },
@@ -10,7 +12,7 @@ const ports = [
 const facts = [
   { value: "2012", label: "Established" },
   { value: "43 yrs", label: "At sea and ashore" },
-  { value: "5 ports", label: "South Africa" },
+  { value: `${portCount} ports`, label: `${countryCount} countries` },
 ];
 
 export function PortMap() {
@@ -23,7 +25,7 @@ export function PortMap() {
       <div
         className="relative"
         role="img"
-        aria-label="Schematic of five South African ports: Saldanha Bay, Cape Town, Ngqura, Durban and Richards Bay"
+        aria-label={`Schematic of AUK home ports in South Africa: ${ports.map((p) => p.name).join(", ")}`}
       >
         <svg viewBox="0 0 520 270" className="block h-auto w-full" aria-hidden="true">
           <path
@@ -52,7 +54,7 @@ export function PortMap() {
         ))}
       </div>
       <p className="px-4 pb-3 text-xs text-sky">
-        Schematic, not to scale. Reach extends across Africa and the Indian Ocean.
+        AUK home ports in South Africa, with reach across Africa and the Indian Ocean. Schematic, not to scale.
       </p>
       <dl className="grid grid-cols-3 border-t border-ink-2">
         {facts.map((f) => (

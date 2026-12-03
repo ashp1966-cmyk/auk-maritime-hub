@@ -45,4 +45,8 @@ Email goes through Resend: set `RESEND_API_KEY`, and optionally `EMAIL_FROM` (de
 
 `ALLOW_DB_CHECK=1 npm run check:db` runs the database-level checks. Development database only.
 
+The port register is `src/lib/ports.ts` (reference data, no database table). After changing the service categories in `src/db/categories-seed.ts`, run `npm run db:seed`.
+
+`npm run build:map` regenerates `src/components/africa-geometry.ts` for the coverage map on the home page. It needs no database. Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via the `world-atlas` package.
+
 In Clerk: enable Organizations with membership optional. A platform admin has `{"role": "admin"}` in user public metadata.
