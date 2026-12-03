@@ -8,13 +8,14 @@ import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
 import { auditLog, supplierProfiles, users, verificationDocs } from "@/db/schema";
 import { isPlatformAdmin, syncUser } from "@/lib/auth";
+import { isCleared } from "@/lib/legal";
 
 const notAllowed = { error: "This action is not allowed." };
 
 // Returns the admin's users.id for the audit log, or null for anyone else.
 async function adminId() {
   const { userId } = await auth();
-  if (!userId || !isPlatformAdmin(await currentUser())) return null;
+  if (!userId || !isPlatformAdmin(await currentUser()) || !(await isCleared(userId))) return null;
   await syncUser();
   const [row] = await getDb().select({ id: users.id }).from(users).where(eq(users.clerkUserId, userId));
   return row?.id ?? null;

@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { collectionNotice } from "@/app/content-legal";
+import { Notice } from "@/components/legal-text";
 import { SimplePage } from "@/components/simple-page";
 import { buttonPrimary, card } from "@/components/ui";
 import { syncUser } from "@/lib/auth";
@@ -53,6 +55,7 @@ async function Account() {
         <section className={`${card} grid max-w-xl gap-3 p-6`}>
           <h2 className="text-xl font-bold text-ink">Create organisation</h2>
           <CreateOrganisation />
+          <Notice text={collectionNotice} />
         </section>
       )}
     </>

@@ -1,4 +1,6 @@
+import { messagingNotice } from "@/app/content-legal";
 import { ActionForm } from "@/components/action-form";
+import { Notice } from "@/components/legal-text";
 import { PlaceOptions } from "@/components/place-options";
 import { buttonPrimary, buttonSecondary, field } from "@/components/ui";
 import { categoryLabel, otherDetailsMin } from "@/lib/categories";
@@ -94,6 +96,7 @@ export async function RfqForm({ defaults = {} }: { defaults?: RfqDefaults }) {
           Save as draft
         </button>
       </div>
+      <Notice text={messagingNotice} />
     </ActionForm>
   );
 }

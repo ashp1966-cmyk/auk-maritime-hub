@@ -54,13 +54,18 @@ export function SiteFooter() {
               </a>
             </li>
             <li>
+              <Link href="/privacy" className={linkClass}>
+                Privacy
+              </Link>
+            </li>
+            <li>
               <Link href="/terms" className={linkClass}>
                 Terms
               </Link>
             </li>
             <li>
-              <Link href="/privacy" className={linkClass}>
-                Privacy
+              <Link href="/tiers" className={linkClass}>
+                Verification tiers
               </Link>
             </li>
           </ul>

@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { acceptDocuments } from "@/app/accept/actions";
+import { collectionNotice, documentsConsent, listingConsent } from "@/app/content-legal";
 import { ActionForm } from "@/components/action-form";
 import { DocumentList } from "@/components/document-list";
+import { ConsentBox, Notice } from "@/components/legal-text";
 import { PlaceList } from "@/components/place-list";
 import { ProfileDetails } from "@/components/profile-details";
 import { SimplePage } from "@/components/simple-page";
@@ -12,6 +15,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { buttonPrimary, buttonSecondary, card, field } from "@/components/ui";
 import { uploadsConfigured } from "@/lib/blob";
 import { isEditable } from "@/lib/documents";
+import { hasAccepted } from "@/lib/legal";
 import { getSupplierAdmin } from "@/lib/org";
 import { allPorts, countries } from "@/lib/ports";
 import { getDocs, getServiceCategories, getSupplierCategories } from "@/lib/supplier-data";
@@ -24,9 +28,10 @@ const section = `${card} grid max-w-2xl gap-4 p-6`;
 const heading = "text-xl font-bold text-ink";
 
 async function Onboarding() {
-  await auth.protect();
+  const { userId } = await auth.protect();
   const supplier = await getSupplierAdmin();
   if (!supplier) notFound();
+  const documentsAccepted = await hasAccepted(userId, "supplier_documents");
 
   const { org, profile } = supplier;
   const editable = isEditable(profile.status);
@@ -116,7 +121,19 @@ async function Onboarding() {
               : undefined
           }
         />
-        {editable && (uploadsConfigured() ? <UploadForm orgId={org.id} /> : <p>Uploads not configured</p>)}
+        {editable &&
+          (!documentsAccepted ? (
+            <ActionForm action={acceptDocuments}>
+              <ConsentBox name="consent" text={documentsConsent} />
+              <button type="submit" className={`${buttonSecondary} justify-self-start`}>
+                Continue to upload
+              </button>
+            </ActionForm>
+          ) : uploadsConfigured() ? (
+            <UploadForm orgId={org.id} />
+          ) : (
+            <p>Uploads not configured</p>
+          ))}
       </section>
 
       {editable && (
@@ -126,27 +143,16 @@ async function Onboarding() {
             Save your profile first. After you submit, it cannot be changed until AUK responds.
           </p>
           <ActionForm action={submitProfile}>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="consent" required className="mt-1" />
-              <span>
-                I consent to AUK Marine and Mining processing the information and documents in this application to vet
-                our organisation, as required by the Protection of Personal Information Act (POPIA), and I accept the{" "}
-                <Link href="/terms" target="_blank" className="text-sea underline">
-                  terms
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy" target="_blank" className="text-sea underline">
-                  privacy policy
-                </Link>
-                .
-              </span>
-            </label>
+            <ConsentBox name="consent" text={listingConsent} />
             <button type="submit" className={`${buttonPrimary} justify-self-start`}>
               Submit
             </button>
           </ActionForm>
         </section>
       )}
+      <div className="max-w-2xl">
+        <Notice text={collectionNotice} />
+      </div>
     </SimplePage>
   );
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { Resend } from "resend";
+import { emailFooterNotice } from "@/app/content-legal";
 import { getDb } from "@/db";
 import { auditLog, orgs } from "@/db/schema";
 import { siteUrl } from "./site";
@@ -11,7 +12,7 @@ const defaultFrom = "AUK Maritime Hub <onboarding@resend.dev>";
 const maxRecipients = 50;
 
 const footer = [
-  "This is a service message about your AUK Maritime Hub account.",
+  emailFooterNotice,
   "AUK Marine and Mining (Pty) Ltd, reg. no. 2012/099242/07",
   "104 Bellairs Manor, 120 Bellairs Drive, North Riding, Johannesburg, South Africa",
 ].join("\n");

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  check,
   date,
   index,
   integer,
@@ -292,5 +293,23 @@ export const auditLog = pgTable(
     index("audit_log_entity_idx").on(t.entity, t.entityId),
     index("audit_log_actor_idx").on(t.actorUserId),
     index("audit_log_created_idx").on(t.createdAt),
+  ],
+);
+
+// One row per tick. The version is legalVersion in src/lib/legal.ts.
+export const legalAcceptances = pgTable(
+  "legal_acceptances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    document: text("document").notNull(),
+    version: text("version").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("legal_acceptances_user_idx").on(t.userId, t.document),
+    check("legal_acceptances_document_check", sql`${t.document} in ('terms_privacy', 'supplier_documents', 'public_listing')`),
   ],
 );

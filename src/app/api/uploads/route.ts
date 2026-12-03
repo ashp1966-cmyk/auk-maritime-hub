@@ -1,6 +1,8 @@
+import { auth } from "@clerk/nextjs/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { uploadsConfigured } from "@/lib/blob";
 import { fileTypes, isEditable, maxFileBytes } from "@/lib/documents";
+import { hasAccepted } from "@/lib/legal";
 import { getSupplierAdmin } from "@/lib/org";
 
 // Issues short-lived upload tokens. The file is checked again by addDocument before it is recorded.
@@ -10,6 +12,10 @@ export async function POST(request: Request) {
   const supplier = await getSupplierAdmin();
   if (!supplier || !isEditable(supplier.profile.status)) {
     return Response.json({ error: "Not allowed" }, { status: 403 });
+  }
+  const { userId } = await auth();
+  if (!userId || !(await hasAccepted(userId, "supplier_documents"))) {
+    return Response.json({ error: "Accept the document consent first" }, { status: 403 });
   }
 
   try {

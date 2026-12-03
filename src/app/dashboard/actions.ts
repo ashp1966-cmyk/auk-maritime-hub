@@ -2,6 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { syncUser } from "@/lib/auth";
+import { isCleared } from "@/lib/legal";
 
 export type CreateOrgState = { orgId?: string; error?: string };
 
@@ -13,6 +14,7 @@ export async function createOrganisation(_: CreateOrgState, form: FormData): Pro
   if (role !== "buyer" && role !== "supplier") return { error: "Choose buyer or supplier." };
 
   await syncUser();
+  if (!(await isCleared(userId))) return { error: "Accept the terms and privacy policy first." };
   try {
     const client = await clerkClient();
     // Public metadata can only be written server-side, so members cannot change the role.

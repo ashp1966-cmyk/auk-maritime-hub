@@ -10,6 +10,7 @@ import { supplierCategories, supplierProfiles, verificationDocs } from "@/db/sch
 import { syncUser } from "@/lib/auth";
 import { matchesSignature, uploadsConfigured } from "@/lib/blob";
 import { docTypeKeys, docTypeLabel, fileTypes, isEditable, maxFileBytes, requiredDocs } from "@/lib/documents";
+import { acceptanceStatement, hasAccepted } from "@/lib/legal";
 import { getSupplierAdmin } from "@/lib/org";
 import { countryKey, normaliseCountry, normalisePort, portKey } from "@/lib/ports";
 import { getDocs, getServiceCategories, getSupplierCategories } from "@/lib/supplier-data";
@@ -92,6 +93,8 @@ export async function addDocument(input: z.input<typeof documentSchema>): Promis
   if (!uploadsConfigured()) return { error: "Uploads not configured" };
   const supplier = await editableSupplier();
   if (!supplier) return notAllowed;
+  const user = await syncUser();
+  if (!user || !(await hasAccepted(user.id, "supplier_documents"))) return { error: "Accept the document consent first." };
   const parsed = documentSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the document type and expiry date." };
 
@@ -150,6 +153,9 @@ export async function submitProfile(_: ActionState, form: FormData): Promise<Act
   if (!z.literal("on").safeParse(form.get("consent")).success) {
     return { error: "Tick the consent box to submit." };
   }
+  const user = await syncUser();
+  if (!user) return notAllowed;
+  if (!(await hasAccepted(user.id, "supplier_documents"))) return { error: "Accept the document consent first." };
 
   const { org, profile } = supplier;
   const [docs, chosen] = await Promise.all([getDocs(org.id), getSupplierCategories(org.id)]);
@@ -165,10 +171,14 @@ export async function submitProfile(_: ActionState, form: FormData): Promise<Act
   if (missing.length) return { error: `Save or upload these first: ${missing.join(", ")}.` };
 
   const now = new Date();
-  await getDb()
-    .update(supplierProfiles)
-    .set({ status: "pending", consentAt: now, submittedAt: now, decisionReason: null })
-    .where(editableProfile(org.id));
+  const db = getDb();
+  await db.batch([
+    db.execute(acceptanceStatement(user.id, "public_listing")),
+    db
+      .update(supplierProfiles)
+      .set({ status: "pending", consentAt: now, submittedAt: now, decisionReason: null })
+      .where(editableProfile(org.id)),
+  ]);
   refresh();
   return { ok: "Submitted for review." };
 }

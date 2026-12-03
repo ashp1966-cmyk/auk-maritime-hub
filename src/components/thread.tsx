@@ -1,6 +1,8 @@
+import { messagingNotice } from "@/app/content-legal";
 import { sendMessage } from "@/app/messages/actions";
 import { formatTime } from "@/lib/quote-options";
 import { ActionForm } from "./action-form";
+import { Notice } from "./legal-text";
 import { buttonSecondary, field } from "./ui";
 
 type Message = { id: string; senderOrgId: string; body: string; createdAt: Date };
@@ -45,6 +47,7 @@ export function MessageForm({
       <button type="submit" className={`${buttonSecondary} justify-self-start`}>
         Send message
       </button>
+      <Notice text={messagingNotice} />
     </ActionForm>
   );
 }

@@ -1,10 +1,11 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicSupplier } from "@/lib/directory";
+import { isCleared } from "@/lib/legal";
 
 // Deny by default: every path not listed here needs a signed-in user.
 // Protected pages also check auth themselves.
-const publicPaths = ["/", "/marketplace", "/terms", "/privacy", "/sitemap.xml", "/robots.txt"];
+const publicPaths = ["/", "/marketplace", "/terms", "/privacy", "/tiers", "/sitemap.xml", "/robots.txt"];
 const publicTrees = ["/sign-in", "/sign-up", "/suppliers"];
 
 function isPublic(pathname: string) {
@@ -27,9 +28,24 @@ async function missingSupplier(req: NextRequest) {
   }
 }
 
+// Signed-in pages wait until the current terms are accepted. Actions and routes check this themselves.
+async function acceptFirst(req: NextRequest, userId: string) {
+  const { pathname, search } = req.nextUrl;
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  if (pathname === "/accept" || pathname.startsWith("/api/") || pathname.startsWith("/__clerk")) return null;
+  if (await isCleared(userId)) return null;
+  const url = new URL("/accept", req.url);
+  url.searchParams.set("next", pathname + search);
+  return NextResponse.redirect(url);
+}
+
 export default clerkMiddleware(
   async (auth, req) => {
-    if (!isPublic(req.nextUrl.pathname)) await auth.protect();
+    if (!isPublic(req.nextUrl.pathname)) {
+      const { userId } = await auth.protect();
+      const redirect = await acceptFirst(req, userId);
+      if (redirect) return redirect;
+    }
     if (await missingSupplier(req)) return NextResponse.rewrite(new URL("/supplier-not-found", req.url));
   },
   { signInUrl: "/sign-in", signUpUrl: "/sign-up" },

@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { categories, messages, quotes, rfqInvites, rfqs, supplierProfiles, users } from "@/db/schema";
 import { syncUser } from "./auth";
 import { supplierCovers } from "./categories";
+import { isCleared } from "./legal";
 import { syncActiveOrg } from "./org";
 import { countryKey, portKey } from "./ports";
 
@@ -14,7 +15,7 @@ const isUuid = (value: string) => z.uuid().safeParse(value).success;
 // The gate for every buyer page and action: member of an active buyer organisation.
 export async function getBuyer() {
   const { userId } = await auth();
-  if (!userId) return null;
+  if (!userId || !(await isCleared(userId))) return null;
   const org = await syncActiveOrg();
   if (!org?.id || org.type !== "buyer") return null;
   return { orgId: org.id, name: org.name, isOrgAdmin: org.isOrgAdmin };
@@ -23,7 +24,7 @@ export async function getBuyer() {
 // The gate for every supplier request page: member of an active, approved supplier organisation.
 export async function getApprovedSupplier() {
   const { userId } = await auth();
-  if (!userId) return null;
+  if (!userId || !(await isCleared(userId))) return null;
   const org = await syncActiveOrg();
   if (!org?.id || org.type !== "supplier") return null;
   const [profile] = await getDb()

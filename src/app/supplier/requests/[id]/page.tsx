@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { messagingNotice } from "@/app/content-legal";
 import { ActionForm } from "@/components/action-form";
+import { Notice } from "@/components/legal-text";
 import { CoverageBadge } from "@/components/coverage-badge";
 import { QuoteDetails, RevisionHistory } from "@/components/quote-details";
 import { RfqDetails } from "@/components/rfq-details";
@@ -92,6 +94,7 @@ async function Request({ params }: Pick<PageProps<"/supplier/requests/[id]">, "p
             <button type="submit" className={`${buttonPrimary} justify-self-start`}>
               {quote ? "Revise quote" : "Send quote"}
             </button>
+            <Notice text={messagingNotice} />
           </ActionForm>
         ) : (
           <p className="text-text-2">This request no longer accepts quotes.</p>

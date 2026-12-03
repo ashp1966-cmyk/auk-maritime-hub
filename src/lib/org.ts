@@ -3,6 +3,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { orgs, supplierProfiles } from "@/db/schema";
+import { isCleared } from "./legal";
 
 // Upserts the active Clerk organisation. Returns null when there is none.
 export async function syncActiveOrg() {
@@ -31,7 +32,7 @@ export async function syncActiveOrg() {
 // The gate for every onboarding page, route and action: admin of an active supplier organisation.
 export async function getSupplierAdmin() {
   const { userId } = await auth();
-  if (!userId) return null;
+  if (!userId || !(await isCleared(userId))) return null;
   const org = await syncActiveOrg();
   if (!org?.id || org.type !== "supplier" || !org.isOrgAdmin) return null;
 

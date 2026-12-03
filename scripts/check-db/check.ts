@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { acceptPending } from "@/app/accept/actions";
 import { changeRfq, awardQuote, saveRfq } from "@/app/buyer/actions";
 import { sendMessage } from "@/app/messages/actions";
 import { saveProfile } from "@/app/supplier/onboarding/actions";
@@ -8,6 +9,7 @@ import { getDb } from "@/db";
 import { seedCategories } from "@/db/categories-seed";
 import { readThreadAsAdmin } from "@/lib/admin-thread";
 import * as dir from "@/lib/directory";
+import { legalVersion, pendingDocuments } from "@/lib/legal";
 import * as ports from "@/lib/ports";
 import * as msg from "@/lib/messages";
 import * as quoteQueries from "@/lib/quotes";
@@ -65,7 +67,18 @@ async function cleanUp() {
   await q(sql`delete from users where clerk_user_id like 'zz\_%'`);
 }
 
+// The test users have already accepted the current terms; the legal section tests the rest.
+async function acceptTermsFor(userIds: string[]) {
+  for (const id of userIds) {
+    await q(sql`insert into users (clerk_user_id, email) values (${id}, 'zz@example.com') on conflict do nothing`);
+    await q(sql`insert into legal_acceptances (user_id, document, version)
+      select id, 'terms_privacy', ${legalVersion} from users where clerk_user_id = ${id}`);
+  }
+}
+
 async function main() {
+  const orgNames = ["buyer", "other", "buyer2", "buyer3", "s1", "s2", "s3", "s4", "s5", "s6", "s7"];
+  await acceptTermsFor([...orgNames.map((n) => `zz_zz_${n}`), "zz_chatty", "zz_fresh_buyer", "zz_fresh_supplier", "zz_admin"]);
   const [tech] = await q(sql`select id from categories where slug = 'technical-inspection'`);
   const [training] = await q(sql`select id from categories where slug = 'training'`);
 
@@ -405,6 +418,37 @@ async function main() {
   for (const id of requests) mailed ||= (await emails(id, "email.sent")).some((e) => e.org === pending);
   ok("unapproved supplier is not emailed or listed", !mailed && !(await filtered(parent)).includes(pending));
   await flush();
+  console.log("-- legal acceptance");
+  as("zz_legal", "buyer", "org:admin", "zz_legal_user");
+  const accept = async (values: Record<string, string>) => {
+    try {
+      return await acceptPending({}, form(values));
+    } catch (error) {
+      const to = (error as { to?: string }).to;
+      if (!to) throw error;
+      return { ok: to };
+    }
+  };
+  const rows = () => q(sql`select a.document, a.version from legal_acceptances a join users u on u.id = a.user_id
+    where u.clerk_user_id = 'zz_legal_user' order by a.accepted_at`);
+  ok("buyer actions blocked before accepting", !(await rfq.getBuyer()) && (await save(category)).error);
+  ok("unticked box refused, nothing written", (await accept({})).error && (await rows()).length === 0);
+  ok("accepting returns to a path on this site only",
+    (await accept({ terms_privacy: "on", next: "//evil.example" })).ok === "/dashboard");
+  const [row1] = await rows();
+  ok("row written with document and version", row1?.document === "terms_privacy" && row1.version === legalVersion);
+  ok("audit entry written", (await q(sql`select 1 from audit_log a join users u on u.id = a.actor_user_id
+    where u.clerk_user_id = 'zz_legal_user' and a.action = 'legal.accept'`)).length === 1);
+  ok("access after accepting", await rfq.getBuyer());
+  await q(sql`insert into legal_acceptances (user_id, document, version)
+    select id, 'public_listing', '2000-01-01' from users where clerk_user_id = 'zz_legal_user'`);
+  await q(sql`update legal_acceptances set version = '2000-01-01'
+    where user_id = (select id from users where clerk_user_id = 'zz_legal_user')`);
+  ok("older version asks again, for each document accepted before",
+    `${await pendingDocuments("zz_legal_user")}` === "terms_privacy,public_listing" && !(await rfq.getBuyer()));
+  ok("one box is not enough", (await accept({ terms_privacy: "on" })).error);
+  ok("re-accepting restores access",
+    (await accept({ terms_privacy: "on", public_listing: "on" })).ok && (await rfq.getBuyer()) && (await rows()).length === 4);
 }
 
 async function run() {
