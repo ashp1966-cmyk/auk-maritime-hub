@@ -22,7 +22,7 @@ import { getActorId, getBuyer, getBuyerRfq } from "@/lib/rfq";
 import { changeRfq } from "../../actions";
 import { RfqForm } from "../../rfq-form";
 
-export const metadata: Metadata = { title: "Request", robots: { index: false } };
+export const metadata: Metadata = { title: "Request" };
 
 const section = `${card} grid max-w-2xl gap-4 p-6`;
 const heading = "text-xl font-bold text-ink";

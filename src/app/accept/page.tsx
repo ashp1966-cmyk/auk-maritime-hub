@@ -12,7 +12,7 @@ import { pendingDocuments } from "@/lib/legal";
 import { acceptPending } from "./actions";
 import { safeNext } from "./next-path";
 
-export const metadata: Metadata = { title: "Before you continue", robots: { index: false } };
+export const metadata: Metadata = { title: "Before you continue" };
 
 const wording = { terms_privacy: signUpConsent, supplier_documents: documentsConsent, public_listing: listingConsent };
 

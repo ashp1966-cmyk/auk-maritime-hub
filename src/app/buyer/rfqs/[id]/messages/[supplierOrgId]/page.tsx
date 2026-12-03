@@ -9,7 +9,7 @@ import { card } from "@/components/ui";
 import { getMessages, getThread, getThreadSuppliers, markRead } from "@/lib/messages";
 import { getActorId } from "@/lib/rfq";
 
-export const metadata: Metadata = { title: "Messages", robots: { index: false } };
+export const metadata: Metadata = { title: "Messages" };
 
 type Props = PageProps<"/buyer/rfqs/[id]/messages/[supplierOrgId]">;
 

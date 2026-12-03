@@ -18,12 +18,13 @@ import {
 import { tiers } from "@/lib/documents";
 import { countryKey, portKey } from "@/lib/ports";
 import { getServiceCategories } from "@/lib/supplier-data";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Supplier directory",
   description: "Approved maritime suppliers on AUK Maritime Hub: inspections, audits, training and marine services, by country and port.",
-  alternates: { canonical: "/suppliers" },
-};
+  path: "/suppliers",
+});
 
 const label = "grid content-start gap-1 text-sm font-semibold";
 

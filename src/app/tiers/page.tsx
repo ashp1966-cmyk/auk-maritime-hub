@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { SimplePage } from "@/components/simple-page";
 import { card } from "@/components/ui";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Verification tiers",
   description: "What the Listed, Verified and AUK-Verified supplier tiers on the AUK Maritime Hub mean.",
-  alternates: { canonical: "/tiers" },
-};
+  path: "/tiers",
+});
 
 const tiers = [
   {

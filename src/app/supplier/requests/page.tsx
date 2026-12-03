@@ -13,7 +13,7 @@ import { quoteState } from "@/lib/quote-options";
 import { getOwnQuoteStatuses } from "@/lib/quotes";
 import { getActorId, getApprovedSupplier, getSupplierRfqs, matchesCoverage } from "@/lib/rfq";
 
-export const metadata: Metadata = { title: "Requests", robots: { index: false } };
+export const metadata: Metadata = { title: "Requests" };
 
 async function Requests() {
   await auth.protect();

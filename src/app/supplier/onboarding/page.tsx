@@ -22,7 +22,7 @@ import { getDocs, getServiceCategories, getSupplierCategories } from "@/lib/supp
 import { removeDocument, saveProfile, submitProfile } from "./actions";
 import { UploadForm } from "./upload-form";
 
-export const metadata: Metadata = { title: "Supplier onboarding", robots: { index: false } };
+export const metadata: Metadata = { title: "Supplier onboarding" };
 
 const section = `${card} grid max-w-2xl gap-4 p-6`;
 const heading = "text-xl font-bold text-ink";

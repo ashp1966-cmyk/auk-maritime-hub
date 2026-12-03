@@ -1,5 +1,4 @@
 import { auth } from "@clerk/nextjs/server";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,8 +6,6 @@ import { SimplePage } from "@/components/simple-page";
 import { MessageList } from "@/components/thread";
 import { card } from "@/components/ui";
 import { readThreadAsAdmin } from "@/lib/admin-thread";
-
-export const metadata: Metadata = { robots: { index: false } };
 
 type Props = PageProps<"/admin/threads/[rfqId]/[supplierOrgId]">;
 

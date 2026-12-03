@@ -13,7 +13,7 @@ import { getBuyerQuote, getRevisions } from "@/lib/quotes";
 import { getBuyer, getBuyerRfq } from "@/lib/rfq";
 import { awardQuote } from "../../../../actions";
 
-export const metadata: Metadata = { title: "Quote", robots: { index: false } };
+export const metadata: Metadata = { title: "Quote" };
 
 type Props = PageProps<"/buyer/rfqs/[id]/quotes/[quoteId]">;
 

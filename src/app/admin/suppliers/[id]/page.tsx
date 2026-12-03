@@ -1,6 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -17,8 +16,6 @@ import { isPlatformAdmin } from "@/lib/auth";
 import { formatDate, tiers } from "@/lib/documents";
 import { getDocs, getSupplierCategories } from "@/lib/supplier-data";
 import { decideDocument, decideProfile } from "../../actions";
-
-export const metadata: Metadata = { robots: { index: false } };
 
 const section = `${card} grid max-w-2xl gap-4 p-6`;
 const heading = "text-xl font-bold text-ink";

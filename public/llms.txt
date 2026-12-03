@@ -1,0 +1,29 @@
+# AUK Maritime Hub
+
+> A maritime services hub and marketplace from AUK Marine and Mining (Pty) Ltd, based in Johannesburg, South Africa.
+
+The Hub brings AUK's maritime platforms together and runs a marketplace for maritime services. AUK's home ports are in South Africa, with reach across Africa and the Indian Ocean.
+
+## What it offers
+
+- A public directory of maritime suppliers. AUK reviews suppliers before listing them, and each profile shows a verification tier. A tier is not a guarantee.
+- A marketplace where signed-in buyers post a request for quote, suppliers quote, both sides message and the buyer awards the work. Contracts and payment are agreed directly between buyer and supplier, outside the Hub.
+- A form to request a service from AUK.
+- Links to AUK platforms for chartering, port and coastal risk, planned maintenance and audits, ship inspections, logistics and training.
+
+## Public pages
+
+- [Home, with request a service, about and FAQ](https://maritimehub.auk-maritime.com/)
+- [Supplier directory](https://maritimehub.auk-maritime.com/suppliers)
+- [Marketplace](https://maritimehub.auk-maritime.com/marketplace)
+- [Verification tiers](https://maritimehub.auk-maritime.com/tiers)
+- [Terms of use](https://maritimehub.auk-maritime.com/terms)
+- [Privacy policy](https://maritimehub.auk-maritime.com/privacy)
+- [Sitemap](https://maritimehub.auk-maritime.com/sitemap.xml)
+
+## Contact
+
+- Email: info@auk-maritime.com
+- Phone and WhatsApp: +27 67 045 1672
+- Company website: https://www.auk-maritime.com
+- Address: 104 Bellairs Manor, 120 Bellairs Drive, North Riding, Johannesburg, South Africa

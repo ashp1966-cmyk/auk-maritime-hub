@@ -11,11 +11,6 @@ export const metadata: Metadata = {
   title: { default: "AUK Maritime Hub", template: "%s | AUK Maritime Hub" },
   description:
     "AUK Maritime Hub: chartering, ports and coastal risk, planned maintenance and audits, and ship inspections from AUK Marine and Mining. Request a service anywhere in the world.",
-  openGraph: {
-    title: "AUK Maritime Hub",
-    description: "Every maritime service, one connected hub.",
-    type: "website",
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

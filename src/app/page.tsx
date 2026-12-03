@@ -1,10 +1,14 @@
 import { Check, Minus, Plus } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
 import { PortCoverage } from "@/components/port-coverage";
 import { PortMap } from "@/components/port-map";
 import { RequestForm } from "@/components/request-form";
 import { buttonPrimary, buttonSecondary, card, wrap } from "@/components/ui";
+import { organisation, pageMeta, siteName } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 import { faqs, gallery, marketplace, platforms, services, stats, steps } from "./content";
 
 const tag = "justify-self-start rounded-auk-sm bg-sky px-2 py-1 text-xs font-semibold text-ink";
@@ -42,9 +46,34 @@ function Ticks({ items }: { items: string[] }) {
   );
 }
 
+export const metadata: Metadata = pageMeta({
+  title: "AUK Maritime Hub: maritime services and supplier marketplace",
+  description:
+    "Chartering, ports and coastal risk, planned maintenance and audits, and ship inspections from AUK Marine and Mining. Request a service anywhere in the world.",
+  path: "/",
+  absolute: true,
+});
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    organisation,
+    { "@type": "WebSite", name: siteName, url: siteUrl, publisher: { "@id": organisation["@id"] } },
+    {
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <>
+      <JsonLd data={structuredData} />
       <div className="py-12">
         <div className={`${wrap} grid items-center gap-8 lg:grid-cols-2`}>
           <div className="min-w-0">

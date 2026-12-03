@@ -5,7 +5,7 @@ import { isCleared } from "@/lib/legal";
 
 // Deny by default: every path not listed here needs a signed-in user.
 // Protected pages also check auth themselves.
-const publicPaths = ["/", "/marketplace", "/terms", "/privacy", "/tiers", "/sitemap.xml", "/robots.txt"];
+const publicPaths = ["/", "/marketplace", "/terms", "/privacy", "/tiers", "/sitemap.xml", "/robots.txt", "/llms.txt"];
 const publicTrees = ["/sign-in", "/sign-up", "/suppliers"];
 
 function isPublic(pathname: string) {

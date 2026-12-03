@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SimplePage } from "@/components/simple-page";
 import { buttonPrimary, buttonSecondary } from "@/components/ui";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Marketplace",
   description: "Post a request for quote to maritime suppliers, compare their quotes and award the work.",
-};
+  path: "/marketplace",
+});
 
 export default function Marketplace() {
   return (

@@ -19,7 +19,7 @@ import { getOwnQuote, getRevisions } from "@/lib/quotes";
 import { getActorId, getApprovedSupplier, getSupplierRfq, matchesCoverage } from "@/lib/rfq";
 import { submitQuote } from "../actions";
 
-export const metadata: Metadata = { title: "Request", robots: { index: false } };
+export const metadata: Metadata = { title: "Request" };
 
 const section = `${card} grid max-w-2xl gap-4 p-6`;
 const heading = "text-xl font-bold text-ink";

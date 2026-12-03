@@ -2,8 +2,13 @@ import { SignIn } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { wrap } from "@/components/ui";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = pageMeta({
+  title: "Sign in",
+  description: "Sign in to the AUK Maritime Hub marketplace to post requests, send quotes and message.",
+  path: "/sign-in",
+});
 
 export default function Page() {
   return (

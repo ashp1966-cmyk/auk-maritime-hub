@@ -8,7 +8,7 @@ import { getCategoryNames, getPublicSupplier } from "@/lib/directory";
 import { getBuyer } from "@/lib/rfq";
 import { RfqForm, type RfqDefaults } from "../../rfq-form";
 
-export const metadata: Metadata = { title: "New request", robots: { index: false } };
+export const metadata: Metadata = { title: "New request" };
 
 async function NewRequest({ searchParams }: Pick<PageProps<"/buyer/rfqs/new">, "searchParams">) {
   await auth.protect();

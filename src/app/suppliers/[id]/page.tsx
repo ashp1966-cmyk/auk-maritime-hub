@@ -3,21 +3,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { Disclaimer } from "@/components/disclaimer";
+import { JsonLd } from "@/components/json-ld";
 import { SimplePage } from "@/components/simple-page";
 import { TierBadge } from "@/components/tier-badge";
 import { buttonPrimary, card } from "@/components/ui";
 import { getCategoryNames, getPublicSupplier, redactContacts } from "@/lib/directory";
+import { pageMeta } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 
 const load = cache(getPublicSupplier);
 
 export async function generateMetadata({ params }: PageProps<"/suppliers/[id]">): Promise<Metadata> {
   const supplier = await load((await params).id);
   if (!supplier) return { title: "Supplier not found", robots: { index: false } };
-  return {
+  return pageMeta({
     title: supplier.name,
     description: redactContacts(supplier.summary).slice(0, 160) || `${supplier.name} on AUK Maritime Hub.`,
-    alternates: { canonical: `/suppliers/${supplier.id}` },
-  };
+    path: `/suppliers/${supplier.id}`,
+  });
 }
 
 async function Profile({ params }: Pick<PageProps<"/suppliers/[id]">, "params">) {
@@ -35,6 +38,18 @@ async function Profile({ params }: Pick<PageProps<"/suppliers/[id]">, "params">)
 
   return (
     <SimplePage title={supplier.name}>
+      {/* load() returns approved suppliers only. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: supplier.name,
+          url: `${siteUrl}/suppliers/${supplier.id}`,
+          description: redactContacts(supplier.summary) || undefined,
+          areaServed: supplier.countries.length ? supplier.countries : undefined,
+          sameAs: website ?? undefined,
+        }}
+      />
       <p className="flex flex-wrap items-center gap-3">
         <TierBadge tier={supplier.tier} />
         <Link href="/suppliers" className="text-sea underline">

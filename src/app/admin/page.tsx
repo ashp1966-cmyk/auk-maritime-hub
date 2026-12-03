@@ -1,6 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { count, desc, eq, sql } from "drizzle-orm";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -11,8 +10,6 @@ import { orgs, supplierProfiles, verificationDocs } from "@/db/schema";
 import { isPlatformAdmin, syncUser } from "@/lib/auth";
 import { formatDate, profileStatuses } from "@/lib/documents";
 import { listThreads } from "@/lib/messages";
-
-export const metadata: Metadata = { robots: { index: false } };
 
 // The heading sits inside the check so that non-admins see only the not-found page.
 async function Admin() {
