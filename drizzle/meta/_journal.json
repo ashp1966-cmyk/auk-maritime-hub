@@ -15,6 +15,13 @@
       "when": 1796224790821,
       "tag": "0001_supplier_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796228759350,
+      "tag": "0002_directory_rfqs",
+      "breakpoints": true
     }
   ]
 }

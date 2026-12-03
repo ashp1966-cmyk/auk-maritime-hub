@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import Link from "next/link";
 import { DocumentList } from "@/components/document-list";
 import { StatusBadge } from "@/components/status-badge";
 import { card } from "@/components/ui";
@@ -26,6 +27,16 @@ export async function SupplierStatus({ orgId, children }: { orgId: string; child
         <p className="text-danger">Reason: {profile.decisionReason}</p>
       )}
       {children}
+      {profile.status === "approved" && (
+        <p className="flex flex-wrap gap-4">
+          <Link href="/supplier/requests" className="text-sea underline">
+            Requests
+          </Link>
+          <Link href={`/suppliers/${profile.id}`} className="text-sea underline">
+            Public profile
+          </Link>
+        </p>
+      )}
       <h3 className="font-bold text-ink">Documents</h3>
       <DocumentList docs={docs} />
     </section>

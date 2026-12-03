@@ -1,0 +1,171 @@
+"use server";
+
+import { auth } from "@clerk/nextjs/server";
+import { sql } from "drizzle-orm";
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { ActionState } from "@/components/action-form";
+import { getDb } from "@/db";
+import { getApprovedSupplierOptions } from "@/lib/directory";
+import { getActorId, getBuyer, getBuyerRfq } from "@/lib/rfq";
+import { getServiceCategories } from "@/lib/supplier-data";
+
+const notAllowed = { error: "This action is not allowed." };
+// New requests per buyer organisation.
+const hourlyLimit = 10;
+const dailyLimit = 30;
+
+const place = z.string().trim().max(80, "Country and port can be up to 80 characters.");
+const rfqSchema = z.object({
+  id: z.union([z.literal(""), z.uuid()]),
+  intent: z.enum(["draft", "publish"]),
+  categoryId: z.uuid("Choose a category."),
+  title: z.string().trim().min(1, "Enter a title.").max(150, "Keep the title under 150 characters."),
+  details: z.string().trim().max(4000, "Keep the details under 4000 characters."),
+  country: place,
+  port: place,
+  // The deadline is the end of the chosen day, South African time.
+  deadline: z.iso
+    .date("Choose a response deadline.")
+    .transform((day) => new Date(`${day}T23:59:59+02:00`))
+    .refine((date) => date.getTime() > Date.now(), "The deadline must be in the future."),
+  visibility: z.enum(["open", "targeted"]),
+  suppliers: z.array(z.uuid()).max(50, "Invite up to 50 suppliers."),
+});
+
+// One statement, so the status change and its audit entry happen together or not at all.
+const publishStatement = (id: string, buyerOrgId: string, actorId: string) => sql`
+  with changed as (
+    update rfqs set status = 'open', published_at = now(), updated_at = now()
+    where id = ${id} and buyer_org_id = ${buyerOrgId} and status = 'draft' and deadline > now()
+      and (visibility = 'open' or exists (
+        select 1 from rfq_invites i
+        join supplier_profiles p on p.org_id = i.supplier_org_id and p.status = 'approved'
+        where i.rfq_id = rfqs.id))
+    returning id
+  )
+  insert into audit_log (actor_user_id, action, entity, entity_id, meta)
+  select ${actorId}::uuid, 'rfq.publish', 'rfq', id, jsonb_build_object('buyerOrgId', ${buyerOrgId}::text)
+  from changed
+  returning entity_id`;
+
+export async function saveRfq(_: ActionState, form: FormData): Promise<ActionState> {
+  await auth.protect();
+  const buyer = await getBuyer();
+  const actorId = buyer && (await getActorId());
+  if (!buyer || !actorId) return notAllowed;
+
+  const value = (key: string) => form.get(key) ?? "";
+  const parsed = rfqSchema.safeParse({
+    id: value("id"),
+    intent: value("intent"),
+    categoryId: value("categoryId"),
+    title: value("title"),
+    details: value("details"),
+    country: value("country"),
+    port: value("port"),
+    deadline: value("deadline"),
+    visibility: value("visibility"),
+    suppliers: form.getAll("suppliers"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { intent, categoryId, title, details, country, port, deadline, visibility } = parsed.data;
+
+  if (!(await getServiceCategories()).some((c) => c.id === categoryId)) {
+    return { error: "Choose a category from the list." };
+  }
+  const invited = visibility === "targeted" ? [...new Set(parsed.data.suppliers)] : [];
+  if (invited.length) {
+    const approved = new Set((await getApprovedSupplierOptions()).map((s) => s.orgId));
+    if (invited.some((id) => !approved.has(id))) return { error: "Choose suppliers from the list." };
+  }
+  if (intent === "publish" && visibility === "targeted" && !invited.length) {
+    return { error: "Pick at least one supplier for a targeted request." };
+  }
+
+  const existing = parsed.data.id;
+  if (existing && (await getBuyerRfq(buyer.orgId, existing))?.status !== "draft") return notAllowed;
+
+  const db = getDb();
+  const id = existing || crypto.randomUUID();
+  const ownDraft = sql`select 1 from rfqs where id = ${id} and buyer_org_id = ${buyer.orgId} and status = 'draft'`;
+  const when = deadline.toISOString();
+
+  // A batch is one transaction. The lock serialises writes per organisation, so the limit holds.
+  const lock = db.execute(sql`select pg_advisory_xact_lock(hashtext(${buyer.orgId}))`);
+  const write = existing
+    ? db.execute(sql`
+        update rfqs set category_id = ${categoryId}, title = ${title}, details = ${details || null},
+          country = ${country || null}, port = ${port || null}, deadline = ${when}::timestamptz,
+          visibility = ${visibility}::rfq_visibility, updated_at = now()
+        where id = ${id} and buyer_org_id = ${buyer.orgId} and status = 'draft'
+        returning id`)
+    : db.execute(sql`
+        insert into rfqs (id, buyer_org_id, category_id, title, details, country, port, deadline, visibility, status)
+        select ${id}::uuid, ${buyer.orgId}::uuid, ${categoryId}::uuid, ${title}::text, ${details || null}::text,
+          ${country || null}::text, ${port || null}::text, ${when}::timestamptz, ${visibility}::rfq_visibility, 'draft'
+        where (select count(*) from rfqs where buyer_org_id = ${buyer.orgId}
+                 and created_at > now() - interval '1 hour') < ${hourlyLimit}
+          and (select count(*) from rfqs where buyer_org_id = ${buyer.orgId}
+                 and created_at > now() - interval '1 day') < ${dailyLimit}
+        returning id`);
+  const clear = db.execute(sql`delete from rfq_invites where rfq_id = ${id} and exists (${ownDraft})`);
+  const invite = db.execute(
+    invited.length
+      ? sql`
+          insert into rfq_invites (rfq_id, supplier_org_id)
+          select ${id}::uuid, org_id from supplier_profiles
+          where status = 'approved' and org_id in ${invited} and exists (${ownDraft})`
+      : sql`select 1`,
+  );
+  const publish = db.execute(intent === "publish" ? publishStatement(id, buyer.orgId, actorId) : sql`select 1`);
+
+  const [, written] = await db.batch([lock, write, clear, invite, publish]);
+  if (!written.rows.length) {
+    return existing ? notAllowed : { error: "Too many new requests. Please try again later." };
+  }
+  // Editing a draft stays on the same page, so refresh it.
+  if (existing) refresh();
+  redirect(`/buyer/rfqs/${id}`);
+}
+
+const changeSchema = z.object({ id: z.uuid(), intent: z.enum(["publish", "cancel", "close"]) });
+
+export async function changeRfq(_: ActionState, form: FormData): Promise<ActionState> {
+  await auth.protect();
+  const buyer = await getBuyer();
+  const actorId = buyer && (await getActorId());
+  const parsed = changeSchema.safeParse(Object.fromEntries(form));
+  if (!buyer || !actorId || !parsed.success) return notAllowed;
+  const { id, intent } = parsed.data;
+  // Any buyer member may publish; only organisation admins may cancel or close.
+  if (intent !== "publish" && !buyer.isOrgAdmin) return notAllowed;
+
+  const statement =
+    intent === "publish"
+      ? publishStatement(id, buyer.orgId, actorId)
+      : sql`
+          with changed as (
+            update rfqs set status = ${intent === "cancel" ? "cancelled" : "closed"}::rfq_status, updated_at = now()
+            where id = ${id} and buyer_org_id = ${buyer.orgId}
+              and ${intent === "cancel" ? sql`status in ('draft', 'open')` : sql`status = 'open'`}
+            returning id
+          )
+          insert into audit_log (actor_user_id, action, entity, entity_id, meta)
+          select ${actorId}::uuid, ${`rfq.${intent}`}::text, 'rfq', id,
+            jsonb_build_object('buyerOrgId', ${buyer.orgId}::text)
+          from changed
+          returning entity_id`;
+  const result = await getDb().execute(statement);
+  if (!result.rows.length) {
+    return {
+      error:
+        intent === "publish"
+          ? "Not published. The deadline must be in the future and a targeted request needs an approved supplier."
+          : "This request can no longer be changed.",
+    };
+  }
+  refresh();
+  return { ok: "Request updated." };
+}

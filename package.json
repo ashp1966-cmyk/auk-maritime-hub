@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file=.env.local src/db/seed.ts"
+    "db:seed": "tsx --env-file=.env.local src/db/seed.ts",
+    "db:seed:demo": "tsx --env-file=.env.local src/db/seed-demo.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.11",

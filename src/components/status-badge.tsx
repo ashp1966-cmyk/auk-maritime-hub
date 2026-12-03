@@ -4,6 +4,10 @@ const styles: Record<string, [string, string]> = {
   approved: ["Approved", "text-success"],
   accepted: ["Accepted", "text-success"],
   rejected: ["Rejected", "text-danger"],
+  open: ["Open", "text-success"],
+  awarded: ["Awarded", "text-sea"],
+  closed: ["Closed", "text-text-2"],
+  cancelled: ["Cancelled", "text-danger"],
 };
 
 export function StatusBadge({ status }: { status: string }) {

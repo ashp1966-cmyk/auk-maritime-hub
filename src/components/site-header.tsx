@@ -8,6 +8,7 @@ const links = [
   { href: "/#platforms", label: "Platforms" },
   { href: "/#request", label: "Request a service" },
   { href: "/marketplace", label: "Marketplace" },
+  { href: "/suppliers", label: "Suppliers" },
   { href: "/#about", label: "About" },
   { href: "/#faq", label: "FAQ" },
 ];

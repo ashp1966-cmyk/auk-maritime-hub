@@ -7,6 +7,7 @@ import { SimplePage } from "@/components/simple-page";
 import { buttonPrimary, card } from "@/components/ui";
 import { syncUser } from "@/lib/auth";
 import { syncActiveOrg } from "@/lib/org";
+import { BuyerRequests } from "./buyer-requests";
 import { CreateOrganisation } from "./create-organisation";
 import { SupplierStatus } from "./supplier-status";
 
@@ -47,6 +48,7 @@ async function Account() {
           )}
         </SupplierStatus>
       )}
+      {org?.type === "buyer" && org.id && <BuyerRequests orgId={org.id} />}
       {!org && (
         <section className={`${card} grid max-w-xl gap-3 p-6`}>
           <h2 className="text-xl font-bold text-ink">Create organisation</h2>

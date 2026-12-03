@@ -52,7 +52,10 @@ export const orgs = pgTable(
     // Allowed values TBC, so plain text for now.
     status: text("status").notNull().default("pending"),
   },
-  (t) => [index("orgs_type_status_idx").on(t.type, t.status)],
+  (t) => [
+    index("orgs_type_status_idx").on(t.type, t.status),
+    index("orgs_name_trgm_idx").using("gin", sql`${t.name} gin_trgm_ops`),
+  ],
 );
 
 const orgRef = (name: string) =>
@@ -80,6 +83,7 @@ export const supplierProfiles = pgTable(
     index("supplier_profiles_status_tier_idx").on(t.status, t.tier),
     index("supplier_profiles_countries_idx").using("gin", t.countries),
     index("supplier_profiles_ports_idx").using("gin", t.ports),
+    index("supplier_profiles_summary_trgm_idx").using("gin", sql`${t.summary} gin_trgm_ops`),
   ],
 );
 
@@ -166,6 +170,8 @@ export const rfqs = pgTable(
     deadline: moment("deadline"),
     visibility: rfqVisibility("visibility").notNull().default("targeted"),
     status: rfqStatus("status").notNull().default("draft"),
+    // Set once, on publish. Suppliers never see an RFQ without it, even after it is cancelled.
+    publishedAt: moment("published_at"),
   },
   (t) => [
     index("rfqs_buyer_idx").on(t.buyerOrgId),

@@ -2,7 +2,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 
 // Deny by default: every path not listed here needs a signed-in user.
 // Protected pages also check auth themselves.
-const publicPaths = ["/", "/marketplace", "/terms", "/privacy"];
+const publicPaths = ["/", "/marketplace", "/terms", "/privacy", "/sitemap.xml", "/robots.txt"];
 const publicTrees = ["/sign-in", "/sign-up", "/suppliers"];
 
 function isPublic(pathname: string) {
