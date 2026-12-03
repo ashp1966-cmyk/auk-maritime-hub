@@ -5,7 +5,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { card } from "@/components/ui";
 import { getDb } from "@/db";
 import { supplierProfiles } from "@/db/schema";
+import { Unread } from "@/components/unread";
 import { tiers } from "@/lib/documents";
+import { getUnread, unreadTotal } from "@/lib/messages";
+import { getActorId } from "@/lib/rfq";
 import { getDocs } from "@/lib/supplier-data";
 
 // orgId must come from syncActiveOrg, never from the request.
@@ -15,6 +18,8 @@ export async function SupplierStatus({ orgId, children }: { orgId: string; child
     getDocs(orgId),
   ]);
   if (!profile) return null;
+  const userId = await getActorId();
+  const unread = userId ? await getUnread(userId, orgId, "supplier") : new Map<string, number>();
 
   return (
     <section className={`${card} grid max-w-xl gap-3 p-6`}>
@@ -32,6 +37,7 @@ export async function SupplierStatus({ orgId, children }: { orgId: string; child
           <Link href="/supplier/requests" className="text-sea underline">
             Requests
           </Link>
+          <Unread count={unreadTotal(unread)} />
           <Link href={`/suppliers/${profile.id}`} className="text-sea underline">
             Public profile
           </Link>

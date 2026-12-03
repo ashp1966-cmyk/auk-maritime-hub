@@ -8,11 +8,15 @@ import { ActionForm } from "@/components/action-form";
 import { RfqDetails } from "@/components/rfq-details";
 import { SimplePage } from "@/components/simple-page";
 import { StatusBadge } from "@/components/status-badge";
+import { Unread } from "@/components/unread";
 import { buttonDestructive, buttonPrimary, buttonSecondary, card } from "@/components/ui";
 import { getDb } from "@/db";
 import { orgs, rfqInvites, supplierCategories, supplierProfiles } from "@/db/schema";
 import { formatDate } from "@/lib/documents";
-import { getBuyer, getBuyerRfq } from "@/lib/rfq";
+import { getThreadSuppliers } from "@/lib/messages";
+import { formatAmount, formatTime, quoteState } from "@/lib/quote-options";
+import { getBuyerQuotes } from "@/lib/quotes";
+import { getActorId, getBuyer, getBuyerRfq } from "@/lib/rfq";
 import { changeRfq } from "../../actions";
 import { RfqForm } from "../../rfq-form";
 
@@ -65,6 +69,10 @@ async function Request({ params }: Pick<PageProps<"/buyer/rfqs/[id]">, "params">
     targeted ? 0 : countMatching(rfq.categoryId),
   ]);
   const isDraft = rfq.status === "draft";
+  const [quotes, threads] = await Promise.all([
+    getBuyerQuotes(buyer.orgId, rfq.id),
+    getThreadSuppliers(buyer.orgId, rfq.id, await getActorId()),
+  ]);
 
   return (
     <SimplePage title={rfq.title}>
@@ -104,6 +112,70 @@ async function Request({ params }: Pick<PageProps<"/buyer/rfqs/[id]">, "params">
           </>
         )}
       </section>
+      {!isDraft && (
+        <section className={`${card} grid max-w-4xl gap-4 p-6`}>
+          <h2 className={heading}>Quotes</h2>
+          {quotes.length === 0 ? (
+            <p className="text-text-2">No quotes yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-border text-sm">
+                    <th className="py-2 pr-4">Supplier</th>
+                    <th className="py-2 pr-4 text-right">Price</th>
+                    <th className="py-2 pr-4">Currency</th>
+                    <th className="py-2 pr-4">Valid until</th>
+                    <th className="py-2 pr-4">Submitted</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2">
+                      <span className="sr-only">View</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quotes.map((q) => (
+                    <tr key={q.id} className="border-b border-border">
+                      <td className="py-2 pr-4">{q.supplier}</td>
+                      <td className="py-2 pr-4 text-right">{formatAmount(q.amount)}</td>
+                      <td className="py-2 pr-4">{q.currency}</td>
+                      <td className="py-2 pr-4">{q.validUntil}</td>
+                      <td className="py-2 pr-4">{formatTime(q.submittedAt)}</td>
+                      <td className="py-2 pr-4">
+                        <StatusBadge status={quoteState(q.status)} />
+                      </td>
+                      <td className="py-2">
+                        <Link href={`/buyer/rfqs/${rfq.id}/quotes/${q.id}`} className="text-sea underline">
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+      {threads.length > 0 && (
+        <section className={section}>
+          <h2 className={heading}>Messages</h2>
+          <ul className="grid gap-2">
+            {threads.map((t) => (
+              <li key={t.org_id} className="flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/buyer/rfqs/${rfq.id}/messages/${t.org_id}`}
+                  prefetch={false}
+                  className="text-sea underline"
+                >
+                  {t.name}
+                </Link>
+                <Unread count={t.unread} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {isDraft && (
         <section className={section}>
           <h2 className={heading}>Edit draft</h2>

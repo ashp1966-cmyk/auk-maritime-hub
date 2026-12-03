@@ -1,6 +1,6 @@
 # AUK Maritime Hub
 
-The public front door to AUK Marine and Mining's maritime platforms. It links to each platform, prepares service requests (as email or copy text) and introduces the planned marketplace. Marketplace accounts use Clerk and Neon: suppliers onboard and platform admins vet them. Approved suppliers appear in a public directory, and buyers post requests for quote (RFQs). There is no quoting, messaging or payment handling yet.
+The public front door to AUK Marine and Mining's maritime platforms. It links to each platform, prepares service requests (as email or copy text) and introduces the planned marketplace. Marketplace accounts use Clerk and Neon: suppliers onboard and platform admins vet them. Approved suppliers appear in a public directory, and buyers post requests for quote (RFQs), suppliers quote, the two sides message each other and buyers award. Contracts and payment stay off the platform.
 
 ## Stack
 
@@ -40,5 +40,9 @@ npm run db:seed:demo # dev only: 4 "[DEMO]" suppliers, needs ALLOW_DEMO_SEED=1, 
 Supplier documents use a **private** Vercel Blob store: set `BLOB_READ_WRITE_TOKEN`. Without it the app shows "Uploads not configured".
 
 Set `NEXT_PUBLIC_SITE_URL` to the public origin (used by the sitemap, robots.txt and canonical links).
+
+Email goes through Resend: set `RESEND_API_KEY`, and optionally `EMAIL_FROM` (default `AUK Maritime Hub <onboarding@resend.dev>`, which only delivers to the Resend account owner). Without a key, sends are skipped and logged in `audit_log`.
+
+`ALLOW_DB_CHECK=1 npm run check:db` runs the database-level checks. Development database only.
 
 In Clerk: enable Organizations with membership optional. A platform admin has `{"role": "admin"}` in user public metadata.

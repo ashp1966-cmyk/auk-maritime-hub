@@ -58,6 +58,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
     getPlaces("ports"),
   ]);
   const names = await getCategoryNames(rows.map((r) => r.orgId));
+  const filtered = [filters.q, filters.category, filters.country, filters.port, filters.tier].some(Boolean);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   // Use the option's spelling when the address differs only by case.
   const match = (list: string[], value: string) => list.find((i) => i.toLowerCase() === value.toLowerCase()) ?? value;
@@ -84,7 +85,15 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
       </form>
 
       <p className="text-text-2">
-        {total} {total === 1 ? "supplier" : "suppliers"}
+        {total > 0 ? (
+          `${total} ${total === 1 ? "supplier" : "suppliers"}`
+        ) : filtered ? (
+          "No suppliers match these filters."
+        ) : (
+          <Link href="/sign-up" className="text-sea underline">
+            No suppliers yet. Join the marketplace to be listed
+          </Link>
+        )}
       </p>
       <ul className="grid gap-4 lg:grid-cols-2">
         {rows.map((s) => (

@@ -22,6 +22,13 @@
       "when": 1796228759350,
       "tag": "0002_directory_rfqs",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796264706113,
+      "tag": "0003_quotes_messaging",
+      "breakpoints": true
     }
   ]
 }

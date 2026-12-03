@@ -10,6 +10,7 @@ import { getDb } from "@/db";
 import { orgs, supplierProfiles, verificationDocs } from "@/db/schema";
 import { isPlatformAdmin, syncUser } from "@/lib/auth";
 import { formatDate, profileStatuses } from "@/lib/documents";
+import { listThreads } from "@/lib/messages";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -20,6 +21,7 @@ async function Admin() {
   await syncUser();
 
   const db = getDb();
+  const threads = await listThreads();
   const [totals, queue] = await Promise.all([
     db.select({ status: supplierProfiles.status, n: count() }).from(supplierProfiles).groupBy(supplierProfiles.status),
     db
@@ -79,6 +81,25 @@ async function Admin() {
             </table>
           </div>
         )}
+      </section>
+      <section className={`${card} grid gap-3 p-6`}>
+        <h2 className="text-xl font-bold text-ink">Message threads</h2>
+        <p className="text-sm text-text-2">Read only. Opening a thread is recorded.</p>
+        {threads.length === 0 && <p className="text-text-2">No messages yet.</p>}
+        <ul className="grid gap-1">
+          {threads.map((t) => (
+            <li key={`${t.rfq_id}-${t.supplier_org_id}`}>
+              <Link
+                href={`/admin/threads/${t.rfq_id}/${t.supplier_org_id}`}
+                prefetch={false}
+                className="text-sea underline"
+              >
+                {t.title}
+              </Link>{" "}
+              ({t.buyer} and {t.supplier}, {t.n})
+            </li>
+          ))}
+        </ul>
       </section>
     </SimplePage>
   );

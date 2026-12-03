@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
 import { getApprovedSupplierOptions } from "@/lib/directory";
+import { notifyAward, notifyRfqPublished } from "@/lib/notify";
 import { getActorId, getBuyer, getBuyerRfq } from "@/lib/rfq";
 import { getServiceCategories } from "@/lib/supplier-data";
 
@@ -119,12 +120,18 @@ export async function saveRfq(_: ActionState, form: FormData): Promise<ActionSta
           where status = 'approved' and org_id in ${invited} and exists (${ownDraft})`
       : sql`select 1`,
   );
+  const log = db.execute(sql`
+    insert into audit_log (actor_user_id, action, entity, entity_id, meta)
+    select ${actorId}::uuid, ${existing ? "rfq.update_draft" : "rfq.create"}::text, 'rfq', ${id}::uuid,
+      jsonb_build_object('buyerOrgId', ${buyer.orgId}::text)
+    where exists (${ownDraft})`);
   const publish = db.execute(intent === "publish" ? publishStatement(id, buyer.orgId, actorId) : sql`select 1`);
 
-  const [, written] = await db.batch([lock, write, clear, invite, publish]);
+  const [, written, , , , published] = await db.batch([lock, write, clear, invite, log, publish]);
   if (!written.rows.length) {
     return existing ? notAllowed : { error: "Too many new requests. Please try again later." };
   }
+  if (intent === "publish" && published.rows.length) notifyRfqPublished(id);
   // Editing a draft stays on the same page, so refresh it.
   if (existing) refresh();
   redirect(`/buyer/rfqs/${id}`);
@@ -166,6 +173,45 @@ export async function changeRfq(_: ActionState, form: FormData): Promise<ActionS
           : "This request can no longer be changed.",
     };
   }
+  if (intent === "publish") notifyRfqPublished(id);
   refresh();
   return { ok: "Request updated." };
+}
+
+const awardSchema = z.object({ rfqId: z.uuid(), quoteId: z.uuid() });
+
+export async function awardQuote(_: ActionState, form: FormData): Promise<ActionState> {
+  await auth.protect();
+  const buyer = await getBuyer();
+  const actorId = buyer && (await getActorId());
+  const parsed = awardSchema.safeParse(Object.fromEntries(form));
+  if (!buyer?.isOrgAdmin || !actorId || !parsed.success) return notAllowed;
+  const { rfqId, quoteId } = parsed.data;
+
+  const db = getDb();
+  // Lock the request first, so that a quote arriving at the same moment is either included or refused.
+  const [, result] = await db.batch([
+    db.execute(sql`select id from rfqs where id = ${rfqId} and buyer_org_id = ${buyer.orgId} for update`),
+    db.execute(sql`
+      with changed as (
+        update rfqs set status = 'awarded', updated_at = now()
+        where id = ${rfqId} and buyer_org_id = ${buyer.orgId} and status = 'open'
+          and exists (select 1 from quotes where id = ${quoteId} and rfq_id = rfqs.id and status = 'submitted')
+        returning id
+      ), decided as (
+        update quotes set updated_at = now(),
+          status = (case when id = ${quoteId} then 'accepted' else 'declined' end)::quote_status
+        where rfq_id in (select id from changed) and status = 'submitted'
+        returning id
+      )
+      insert into audit_log (actor_user_id, action, entity, entity_id, meta)
+      select ${actorId}::uuid, 'rfq.award', 'rfq', id, jsonb_build_object(
+        'buyerOrgId', ${buyer.orgId}::text, 'quoteId', ${quoteId}::text, 'quotes', (select count(*) from decided))
+      from changed
+      returning entity_id`),
+  ]);
+  if (!result.rows.length) return { error: "This quote can no longer be awarded." };
+  notifyAward(rfqId);
+  refresh();
+  return { ok: "Quote awarded." };
 }

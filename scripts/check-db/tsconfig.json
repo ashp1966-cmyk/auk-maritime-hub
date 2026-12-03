@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@clerk/nextjs/server": ["./stubs/clerk.ts"],
+      "next/cache": ["./stubs/cache.ts"],
+      "next/navigation": ["./stubs/navigation.ts"],
+      "next/server": ["./stubs/server.ts"],
+      "resend": ["./stubs/resend.ts"],
+      "@/*": ["../../src/*"]
+    }
+  },
+  "include": ["**/*.ts", "../../src/**/*.ts"]
+}

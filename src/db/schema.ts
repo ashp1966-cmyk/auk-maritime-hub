@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   date,
   index,
+  integer,
   jsonb,
   numeric,
   pgEnum,
@@ -208,19 +209,43 @@ export const quotes = pgTable(
     currency: text("currency").notNull(),
     validUntil: date("valid_until"),
     notes: text("notes"),
+    // "accepted" is shown as Awarded and "declined" as Not awarded.
     status: quoteStatus("status").notNull().default("submitted"),
+    // When the current version was sent.
+    submittedAt: moment("submitted_at").notNull().defaultNow(),
   },
   (t) => [
-    index("quotes_rfq_idx").on(t.rfqId),
+    uniqueIndex("quotes_rfq_supplier_idx").on(t.rfqId, t.supplierOrgId),
     index("quotes_supplier_idx").on(t.supplierOrgId),
   ],
 );
 
+// Every version of a quote, the first one included.
+export const quoteRevisions = pgTable(
+  "quote_revisions",
+  {
+    ...base,
+    quoteId: uuid("quote_id")
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    currency: text("currency").notNull(),
+    validUntil: date("valid_until"),
+    notes: text("notes"),
+    submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("quote_revisions_quote_revision_idx").on(t.quoteId, t.revision)],
+);
+
+// One thread per RFQ and supplier organisation.
 export const messages = pgTable(
   "messages",
   {
     ...base,
     rfqId: rfqRef(),
+    supplierOrgId: orgRef("supplier_org_id"),
+    senderOrgId: orgRef("sender_org_id"),
     quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "cascade" }),
     senderUserId: uuid("sender_user_id")
       .notNull()
@@ -228,10 +253,26 @@ export const messages = pgTable(
     body: text("body").notNull(),
   },
   (t) => [
-    index("messages_rfq_created_idx").on(t.rfqId, t.createdAt),
+    index("messages_thread_idx").on(t.rfqId, t.supplierOrgId, t.createdAt),
+    index("messages_supplier_idx").on(t.supplierOrgId),
     index("messages_quote_idx").on(t.quoteId),
     index("messages_sender_idx").on(t.senderUserId),
   ],
+);
+
+// How far each user has read each thread, for unread counts.
+export const threadReads = pgTable(
+  "thread_reads",
+  {
+    ...base,
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rfqId: rfqRef(),
+    supplierOrgId: orgRef("supplier_org_id"),
+    lastReadAt: moment("last_read_at").notNull(),
+  },
+  (t) => [uniqueIndex("thread_reads_user_thread_idx").on(t.userId, t.rfqId, t.supplierOrgId)],
 );
 
 export const auditLog = pgTable(

@@ -38,7 +38,8 @@ async function NewRequest({ searchParams }: Pick<PageProps<"/buyer/rfqs/new">, "
       <p>
         Posting as <strong>{buyer.name}</strong>
       </p>
-      <RfqForm defaults={defaults} />
+      {/* The key gives each supplier a fresh form, so that an earlier visit cannot keep its choices. */}
+      <RfqForm key={supplier?.id ?? "blank"} defaults={defaults} />
     </section>
   );
 }
