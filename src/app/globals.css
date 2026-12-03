@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* AUK brand kit, DESIGN.md sections 2 and 4. The only place hex values live. */
+:root {
+  --auk-ink: #0b0b10;
+  --auk-ink-2: #1b1b24;
+  --auk-sky-50: #eef6fc;
+  --auk-surface: #ffffff;
+  --auk-oxblood: #5a1a1f;
+  --auk-oxblood-2: #3e0f13;
+  --auk-oxblood-3: #7a2a30;
+  --auk-sea: #1f5f8b;
+  --auk-sky: #d1e8f7;
+  --auk-text: #14141a;
+  --auk-text-2: #4b5563;
+  --auk-border: #d5dde5;
+  --auk-success: #1e7a4c;
+  --auk-warning: #b45309;
+  --auk-danger: #c62828;
+  --auk-radius-sm: 6px;
+  --auk-radius-md: 12px;
+  --auk-shadow: 0 1px 2px rgba(11, 11, 16, 0.08);
+}
+
+@theme inline {
+  /* Drop the default palette so only kit colours are available. */
+  --color-*: initial;
+  --color-ink: var(--auk-ink);
+  --color-ink-2: var(--auk-ink-2);
+  --color-sky-50: var(--auk-sky-50);
+  --color-surface: var(--auk-surface);
+  --color-white: var(--auk-surface);
+  --color-oxblood: var(--auk-oxblood);
+  --color-oxblood-2: var(--auk-oxblood-2);
+  --color-oxblood-3: var(--auk-oxblood-3);
+  --color-sea: var(--auk-sea);
+  --color-sky: var(--auk-sky);
+  --color-text: var(--auk-text);
+  --color-text-2: var(--auk-text-2);
+  --color-border: var(--auk-border);
+  --color-success: var(--auk-success);
+  --color-warning: var(--auk-warning);
+  --color-danger: var(--auk-danger);
+
+  --radius-auk-sm: var(--auk-radius-sm);
+  --radius-auk-md: var(--auk-radius-md);
+  --shadow-auk: var(--auk-shadow);
+
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--auk-sky-50);
+    color: var(--auk-text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+  :focus-visible {
+    outline: 3px solid var(--auk-sea);
+    outline-offset: 2px;
+  }
+  /* Sea is too faint on ink, so dark areas use the sky tint. */
+  .on-dark :focus-visible {
+    outline-color: var(--auk-sky);
+  }
+  .on-dark form :focus-visible {
+    outline-color: var(--auk-sea);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
