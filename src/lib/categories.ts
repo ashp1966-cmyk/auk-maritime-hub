@@ -13,9 +13,14 @@ export const categoryOrder = [
   sql`${categories.name}`,
 ];
 
-// A category includes its sub-categories: a supplier in a child covers a request or filter on the parent.
-export const coversCategory = (categoryId: string | AnyColumn) =>
-  sql`${supplierCategories.categoryId} in (select c.id from categories c where c.id = ${categoryId} or c.parent_id = ${categoryId})`;
+// The one category matching rule, for visibility, notification and filtering. True when the supplier is
+// listed under the category itself, its parent or one of its children. Siblings do not match.
+export const supplierCovers = (supplierOrgId: string | AnyColumn, categoryId: string | AnyColumn) =>
+  sql`exists (select 1 from ${supplierCategories} where ${supplierCategories.orgId} = ${supplierOrgId}
+    and ${supplierCategories.categoryId} in (
+      select c.id from categories c
+      where c.id = ${categoryId} or c.parent_id = ${categoryId}
+        or c.id = (select p.parent_id from categories p where p.id = ${categoryId})))`;
 
 // Indented in lists where a sub-category sits under its parent.
 export const categoryLabel = (c: { name: string; parentId: string | null }) =>

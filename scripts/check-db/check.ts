@@ -349,6 +349,62 @@ async function main() {
   const supplierMail = [...published, ...toSupplier, ...awarded];
   ok("supplier emails hold no buyer name, title, request or message text",
     supplierMail.every((m) => !/zz_buyer|zzSecret|zzBuyerText/.test(`${m.subject} ${m.text}`)));
+  console.log("-- category matching");
+  const idOf = async (slug: string) => (await q(sql`select id from categories where slug = ${slug}`))[0].id;
+  const [parent, preId, techId] = await Promise.all(
+    ["inspections", "pre-purchase-inspection", "technical-inspection"].map(idOf),
+  );
+  const listed: string[] = [];
+  for (const [n, categoryId, status] of [[4, parent, "approved"], [5, preId, "approved"], [6, techId, "approved"], [7, parent, "pending"]] as const) {
+    const [org] = await q(sql`insert into orgs (clerk_org_id, type, name)
+      values (${`zz_s${n}`}, 'supplier', ${`zz test zz_s${n}`}) returning id`);
+    await q(sql`insert into supplier_profiles (org_id, status, countries) values (${org.id}, ${status}, '{Zzcat}')`);
+    await q(sql`insert into supplier_categories (org_id, category_id) values (${org.id}, ${categoryId})`);
+    listed.push(org.id);
+  }
+  const [inParent, inPre, inTech, pending] = listed;
+
+  as("zz_buyer3");
+  await flush();
+  const requests: string[] = [];
+  for (const categoryId of [parent, preId, techId]) requests.push((await save({ categoryId })).id!);
+  await flush();
+  const [onParent, onPre, onTech] = requests;
+  const cases = [
+    ["parent supplier", 4, inParent, [onParent, onPre, onTech]],
+    ["pre-purchase supplier", 5, inPre, [onParent, onPre]],
+    ["technical supplier", 6, inTech, [onParent, onTech]],
+  ] as const;
+  for (const [name, n, orgId, expected] of cases) {
+    const want = new Set<string>(expected);
+    supplier(n);
+    const inList = new Set((await rfq.getSupplierRfqs(orgId)).map((r) => r.id));
+    ok(`${name}: requests list`, requests.every((id) => inList.has(id) === want.has(id)));
+    let access = true;
+    for (const id of requests) {
+      const allowed = want.has(id);
+      access &&= !!(await rfq.getSupplierRfq(orgId, id)) === allowed && !!(await msg.getThread(id)) === allowed;
+      access &&= !!(await quote(id, "10")).ok === allowed && !!(await send(id, orgId, "zz")).ok === allowed;
+    }
+    ok(`${name}: open check, quote and message access`, access);
+    let invited = true;
+    for (const id of requests) {
+      invited &&= (await emails(id, "email.sent")).some((e) => e.event === "rfq_match" && e.org === orgId) === want.has(id);
+    }
+    ok(`${name}: invitation emails`, invited);
+  }
+  const filtered = async (category: string) => (await find({ category, country: "zzcat" })).sort().join();
+  const sorted = (...ids: string[]) => ids.sort().join();
+  ok("directory filter on the parent", (await filtered(parent)) === sorted(inParent, inPre, inTech));
+  ok("directory filter on a child includes the parent, not the sibling", (await filtered(preId)) === sorted(inParent, inPre));
+
+  supplier(7);
+  ok("unapproved supplier has no access", !(await rfq.getApprovedSupplier()) && !(await msg.getThread(onParent)) &&
+    (await quote(onParent, "10")).error && (await send(onParent, pending, "zz")).error);
+  let mailed = false;
+  for (const id of requests) mailed ||= (await emails(id, "email.sent")).some((e) => e.org === pending);
+  ok("unapproved supplier is not emailed or listed", !mailed && !(await filtered(parent)).includes(pending));
+  await flush();
 }
 
 async function run() {

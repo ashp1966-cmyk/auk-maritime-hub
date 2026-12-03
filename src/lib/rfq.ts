@@ -3,9 +3,9 @@ import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { categories, messages, quotes, rfqInvites, rfqs, supplierCategories, supplierProfiles, users } from "@/db/schema";
+import { categories, messages, quotes, rfqInvites, rfqs, supplierProfiles, users } from "@/db/schema";
 import { syncUser } from "./auth";
-import { coversCategory } from "./categories";
+import { supplierCovers } from "./categories";
 import { syncActiveOrg } from "./org";
 import { countryKey, portKey } from "./ports";
 
@@ -70,7 +70,7 @@ export async function getBuyerRfq(buyerOrgId: string, id: string) {
 // Otherwise: open visibility, still open and in date, in one of its categories.
 export function visibleTo(supplierOrgId: string) {
   const invited = sql`exists (select 1 from ${rfqInvites} where ${rfqInvites.rfqId} = ${rfqs.id} and ${rfqInvites.supplierOrgId} = ${supplierOrgId})`;
-  const inCategory = sql`exists (select 1 from ${supplierCategories} where ${coversCategory(rfqs.categoryId)} and ${supplierCategories.orgId} = ${supplierOrgId})`;
+  const inCategory = supplierCovers(supplierOrgId, rfqs.categoryId);
   const quoted = sql`exists (select 1 from ${quotes} where ${quotes.rfqId} = ${rfqs.id} and ${quotes.supplierOrgId} = ${supplierOrgId})`;
   const messaged = sql`exists (select 1 from ${messages} where ${messages.rfqId} = ${rfqs.id} and ${messages.supplierOrgId} = ${supplierOrgId})`;
   return and(

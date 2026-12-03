@@ -1,5 +1,6 @@
 import { Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { PortCoverage } from "@/components/port-coverage";
 import { PortMap } from "@/components/port-map";
 import { RequestForm } from "@/components/request-form";
@@ -144,9 +145,9 @@ export default function Home() {
 
       <section id="marketplace" className="py-12">
         <div className={wrap}>
-          <Head eyebrow="Marketplace, coming next" title="Buyers and suppliers, on one exchange">
-            The hub is growing into a marketplace where maritime buyers will find suppliers anywhere in the world.
-            Register your interest and shape what we build first.
+          <Head eyebrow="Marketplace" title="Buyers and suppliers, on one exchange">
+            Buyers browse the supplier directory and post a request. Suppliers quote, both sides message and the buyer
+            awards. Contracts and payment stay off the platform.
           </Head>
           <div className="grid gap-4 md:grid-cols-3">
             {marketplace.map((m) => (
@@ -158,8 +159,15 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-4 text-sm text-text-2">
-            Interested as a buyer or supplier? Use the request form above, choose &quot;Something else&quot; and say
-            which you are. We will add you to the first onboarding group.
+            Anyone can{" "}
+            <Link href="/suppliers" className="text-sea underline">
+              browse the supplier directory
+            </Link>
+            .{" "}
+            <Link href="/sign-up" className="text-sea underline">
+              Join the marketplace
+            </Link>{" "}
+            to post a request, quote or send a message.
           </p>
         </div>
       </section>

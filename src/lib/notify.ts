@@ -2,8 +2,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "@/db";
-import { categories, orgs, quotes, rfqInvites, rfqs, supplierCategories, supplierProfiles } from "@/db/schema";
-import { coversCategory } from "./categories";
+import { categories, orgs, quotes, rfqInvites, rfqs, supplierProfiles } from "@/db/schema";
+import { supplierCovers } from "./categories";
 import { redactContacts } from "./directory";
 import { formatDate } from "./documents";
 import { sendEmail, type Email } from "./email";
@@ -55,10 +55,9 @@ export function notifyRfqPublished(rfqId: string) {
           .innerJoin(supplierProfiles, eq(supplierProfiles.orgId, rfqInvites.supplierOrgId))
           .where(and(eq(rfqInvites.rfqId, rfqId), approved))
       : await db
-          .selectDistinct({ orgId: supplierCategories.orgId })
-          .from(supplierCategories)
-          .innerJoin(supplierProfiles, eq(supplierProfiles.orgId, supplierCategories.orgId))
-          .where(and(coversCategory(rfq.categoryId), approved));
+          .select({ orgId: supplierProfiles.orgId })
+          .from(supplierProfiles)
+          .where(and(supplierCovers(supplierProfiles.orgId, rfq.categoryId), approved));
     return suppliers.map(({ orgId }) => ({
       orgId,
       rfqId,

@@ -11,8 +11,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Unread } from "@/components/unread";
 import { buttonDestructive, buttonPrimary, buttonSecondary, card } from "@/components/ui";
 import { getDb } from "@/db";
-import { orgs, rfqInvites, supplierCategories, supplierProfiles } from "@/db/schema";
-import { coversCategory } from "@/lib/categories";
+import { orgs, rfqInvites, supplierProfiles } from "@/db/schema";
+import { supplierCovers } from "@/lib/categories";
 import { formatDate } from "@/lib/documents";
 import { getThreadSuppliers } from "@/lib/messages";
 import { formatAmount, formatTime, quoteState } from "@/lib/quote-options";
@@ -38,10 +38,9 @@ const getInvited = (rfqId: string) =>
 
 async function countMatching(categoryId: string) {
   const [row] = await getDb()
-    .select({ n: sql<number>`count(distinct ${supplierCategories.orgId})`.mapWith(Number) })
-    .from(supplierCategories)
-    .innerJoin(supplierProfiles, eq(supplierProfiles.orgId, supplierCategories.orgId))
-    .where(and(coversCategory(categoryId), eq(supplierProfiles.status, "approved")));
+    .select({ n: sql<number>`count(*)`.mapWith(Number) })
+    .from(supplierProfiles)
+    .where(and(supplierCovers(supplierProfiles.orgId, categoryId), eq(supplierProfiles.status, "approved")));
   return row.n;
 }
 

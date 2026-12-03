@@ -1,6 +1,6 @@
 # AUK Maritime Hub
 
-The public front door to AUK Marine and Mining's maritime platforms. It links to each platform, prepares service requests (as email or copy text) and introduces the planned marketplace. Marketplace accounts use Clerk and Neon: suppliers onboard and platform admins vet them. Approved suppliers appear in a public directory, and buyers post requests for quote (RFQs), suppliers quote, the two sides message each other and buyers award. Contracts and payment stay off the platform.
+The public front door to AUK Marine and Mining's maritime platforms. It links to each platform, prepares service requests (as email or copy text) and hosts the marketplace. Marketplace accounts use Clerk and Neon: suppliers onboard and platform admins vet them. Approved suppliers appear in a public directory, and buyers post requests for quote (RFQs), suppliers quote, the two sides message each other and buyers award. Contracts and payment stay off the platform.
 
 ## Stack
 

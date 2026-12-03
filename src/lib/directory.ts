@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { categories, orgs, supplierCategories, supplierProfiles } from "@/db/schema";
-import { categoryOrder, coversCategory } from "./categories";
+import { categoryOrder, supplierCovers } from "./categories";
 import { allPorts, countries, countryKey, normaliseCountry, normalisePort, portKey } from "./ports";
 
 // Everything here is public. Select business fields only: never documents, review notes or contacts.
@@ -70,11 +70,7 @@ const fromSuppliers = () =>
 
 export async function searchSuppliers({ q, category, country, port, tier, page }: Filters) {
   const where: SQL[] = [approved];
-  if (category) {
-    where.push(
-      sql`exists (select 1 from ${supplierCategories} where ${supplierCategories.orgId} = ${supplierProfiles.orgId} and ${coversCategory(category)})`,
-    );
-  }
+  if (category) where.push(supplierCovers(supplierProfiles.orgId, category));
   if (country) where.push(await inList("countries", country));
   if (port) where.push(await inList("ports", port));
   if (tier) where.push(eq(supplierProfiles.tier, tier));

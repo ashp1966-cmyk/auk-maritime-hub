@@ -77,8 +77,8 @@ export const marketplace = [
     title: "Post a request, compare offers",
     points: [
       "Owners, charterers, traders and miners",
-      "One request will be able to draw several responses",
-      "Suppliers will apply to join",
+      "One request can draw several quotes",
+      "Suppliers apply to be listed",
     ],
   },
   {
@@ -86,18 +86,18 @@ export const marketplace = [
     title: "Get found where the work is",
     points: [
       "Surveyors, agents, trainers and repairers",
-      "You will have a profile with your credentials and ports",
-      "Requests will be matched to your location and service",
+      "A public profile with your services and ports",
+      "Requests matched to your service categories",
     ],
   },
   {
     tag: "Built on trust",
     title: "Verification and data protection",
     points: [
-      "AUK will review supplier documents",
-      "Verified status will be awarded after review",
+      "AUK reviews supplier documents before listing",
+      "Each profile shows its verification tier",
       "Personal information will be handled under POPIA",
-      "There will be a clear record of every request and quote",
+      "Requests, quotes and awards are recorded",
     ],
   },
 ];
@@ -140,8 +140,8 @@ export const faqs = [
     a: "Yes. AUK's home ports are in South Africa, with reach across Africa and the Indian Ocean, and the marketplace is designed to match requests with specialists anywhere.",
   },
   {
-    q: "When does the marketplace open?",
-    a: "Dates are not set yet. Register your interest through the request form and we will contact you.",
+    q: "How does the marketplace work?",
+    a: "It is open now. Buyers browse the supplier directory and post a request, suppliers quote, both sides message and the buyer awards. Contracts and payment stay off the platform. You sign in to post, quote or message; the rest of the site is public.",
   },
   {
     q: "How is my data protected?",
