@@ -25,7 +25,7 @@ export const privacyPolicy: LegalBlock[] = [
     "list": [
       "Visitors: the public pages and supplier directory can be browsed without an account. We collect basic technical data (such as IP address and browser type) through our hosting provider to run and secure the site.",
       "Account holders: name, work email address, organisation name and whether the organisation is a buyer or a supplier.",
-      "Suppliers: company profile (services, categories, ports and countries covered), contact details, and vetting documents: company registration, tax or VAT number, insurance and two trade references. Certificates are optional.",
+      "Suppliers: company profile (services, categories, ports and countries covered, and website), the email address of the account holder, and vetting documents: company registration, tax or VAT number, insurance and two trade references. Certificates are optional.",
       "Buyers: requests for quote, including the service needed, port, dates and details you choose to give.",
       "Quotes and messages: quotes submitted by suppliers and messages between buyers, suppliers and AUK.",
       "Activity records: an audit log of key actions on the Hub, including whether notification emails were sent."
