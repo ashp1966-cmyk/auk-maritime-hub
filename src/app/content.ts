@@ -67,7 +67,7 @@ export const platforms = [
 
 export const steps = [
   { title: "Describe the job", text: "Service, location, vessel or cargo, and the date you need it." },
-  { title: "We match a specialist", text: "AUK's own team or a vetted partner near the vessel or port." },
+  { title: "We match a specialist", text: "AUK's own team or an approved supplier near the vessel or port." },
   { title: "You get a clear quote", text: "Scope, price and timing before any work starts." },
 ];
 
@@ -133,7 +133,7 @@ export const faqs = [
   },
   {
     q: "Can I use just one platform?",
-    a: "Yes. Each platform works on its own, and they share records when you use more than one.",
+    a: "Yes. Each platform works on its own.",
   },
   {
     q: "Do you work outside South Africa?",

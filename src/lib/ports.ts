@@ -34,7 +34,6 @@ export const allPorts: Port[] = [
   port("Southern Africa", "ZA", "South Africa", "Ngqura (Coega)", -33.8, 25.6833),
   port("Southern Africa", "ZA", "South Africa", "Durban", -29.8833, 31.0167),
   port("Southern Africa", "ZA", "South Africa", "Richards Bay", -28.8, 32.05),
-  // CONFIRM WITH OWNER: not on the original register.
   port("Southern Africa", "ZA", "South Africa", "Gqeberha (Port Elizabeth)", -33.9667, 25.6167),
   port("East Africa", "KE", "Kenya", "Mombasa", -4.05, 39.6667),
   port("East Africa", "KE", "Kenya", "Lamu", -2.2667, 40.9),

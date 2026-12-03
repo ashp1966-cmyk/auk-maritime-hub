@@ -90,7 +90,7 @@ export default function Home() {
       <section id="platforms" className="py-12">
         <div className={wrap}>
           <Head eyebrow="The platforms" title="Six platforms, built to work together">
-            Each platform stands on its own. Together they give one record of a ship, a voyage, a port call and an
+            Each platform stands on its own. Together they cover the ship, the voyage, the port call and the
             inspection.
           </Head>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
