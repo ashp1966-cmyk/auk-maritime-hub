@@ -29,7 +29,6 @@ const topLevel = [
   ["repairs-and-drydocking", "Repairs and drydocking"],
   ["bunkering-and-supplies", "Bunkering and supplies"],
   ["marine-consultancy-and-legal", "Marine consultancy and legal"],
-  ["mining-services", "Mining services"],
   ["other", "Other"],
 ];
 

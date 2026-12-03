@@ -288,8 +288,8 @@ async function main() {
     (await seedCategories()) === first && JSON.stringify(await snapshot()) === before);
   const list = await getServiceCategories();
   const top = list.filter((c) => !c.parentId);
-  ok("17 top-level categories, Inspections first, Training second, Other last",
-    top.length === 17 && top[0].slug === "inspections" && top[1].slug === "training" && list.at(-1)!.slug === "other");
+  ok("16 top-level and 20 categories in all, Inspections first, Training second, Other last",
+    top.length === 16 && list.length === 20 && !list.some((c) => c.slug === "mining-services") && top[0].slug === "inspections" && top[1].slug === "training" && list.at(-1)!.slug === "other");
   ok("four children directly under Inspections", list.slice(1, 5).every((c) => c.parentId === top[0].id));
   ok("a parent category covers suppliers in its children", (await find({ category: top[0].id, country: "zzland" })).length === 2);
 
