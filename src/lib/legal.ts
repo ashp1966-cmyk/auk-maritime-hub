@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 
 // The version of the wording in src/app/content-legal.ts. Changing it asks users to accept again.
-export const legalVersion = "2026-12-03";
+export const legalVersion = "2026-12-04";
 
 export const legalDocuments = ["terms_privacy", "supplier_documents", "public_listing"] as const;
 export type LegalDocumentKey = (typeof legalDocuments)[number];

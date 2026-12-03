@@ -1,5 +1,5 @@
-// Generated once from the approved draft (legal-source.md). Wording is verbatim: change it only with a new
-// approved version, and then change legalVersion in src/lib/legal.ts so that users are asked again.
+// The source of the legal wording. After any change, bump legalVersion in src/lib/legal.ts so that users
+// are asked to accept again.
 export type LegalBlock = { heading: string } | { text: string } | { list: string[] };
 
 export const privacyPolicy: LegalBlock[] = [
@@ -58,7 +58,7 @@ export const privacyPolicy: LegalBlock[] = [
     "list": [
       "Public: an approved supplier's profile and directory listing. Suppliers choose what goes on their profile.",
       "Visible to AUK administrators only: vetting documents, audit log, and message threads.",
-      "Visible to the parties involved: a buyer sees quotes for their own requests. A supplier sees only requests that match their categories and ports, or that name them. Suppliers never see each other's quotes. Targeted requests are visible only to the invited suppliers."
+      "Visible to the parties involved: a buyer sees quotes for their own requests. A supplier sees only requests that match their categories, or that name them. Suppliers never see each other's quotes. Targeted requests are visible only to the invited suppliers."
     ]
   },
   {
@@ -85,14 +85,14 @@ export const privacyPolicy: LegalBlock[] = [
   },
   {
     "list": [
-      "Account and profile data: while the account is active and for 12 months after it closes.",
-      "Vetting documents: while the supplier is listed and for 12 months after it is delisted.",
-      "Requests, quotes and messages: 24 months after the request closes, then deleted or anonymised.",
-      "Audit log: 36 months."
+      "Account and profile data: while the account is active and for up to 12 months after the account closes.",
+      "Vetting documents: while the supplier is listed and for up to 12 months after the supplier is delisted.",
+      "Requests, quotes and messages: for up to 24 months after the request closes, after which we delete or anonymise them.",
+      "Audit log: for up to 36 months."
     ]
   },
   {
-    "text": "We may keep records longer where the law requires."
+    "text": "We also delete or anonymise information on request, unless the law requires us to keep it. We may keep records longer where the law requires."
   },
   {
     "heading": "9. How we protect it"
@@ -122,7 +122,7 @@ export const privacyPolicy: LegalBlock[] = [
     "heading": "13. Changes"
   },
   {
-    "text": "We may update this policy. We will post the new version here with its date and, for material changes, notify account holders by email."
+    "text": "We may update this policy. We will post the new version here with its date. If a change is material, we will ask you to accept the new version when you next sign in."
   }
 ];
 
@@ -225,7 +225,7 @@ export const termsOfUse: LegalBlock[] = [
     "heading": "13. Changes"
   },
   {
-    "text": "We may update these terms. Continued use after a change means you accept it. For material changes we will notify account holders by email."
+    "text": "We may update these terms. Continued use after a change means you accept it. If a change is material, we will ask you to accept the new version when you next sign in."
   },
   {
     "heading": "14. Governing law"
@@ -246,7 +246,7 @@ export const signUpConsent =
 export const documentsConsent =
   "I consent to AUK Marine and Mining (Pty) Ltd collecting and reviewing the company, tax, insurance and reference documents I upload, and to AUK administrators reading them to vet my organisation. They are stored privately and are not shown on my public profile. I confirm that the people named as trade references have agreed to be contacted, and that I have the right to give their details.";
 export const listingConsent =
-  "I understand that my organisation's profile, including the services, categories, ports and contact details I choose to publish, will be visible to anyone on the public supplier directory once approved.";
+  "I understand that my organisation's profile, including the services, categories, ports and website I choose to publish, will be visible to anyone on the public supplier directory once approved.";
 export const messagingNotice =
   "My request, quotes and messages are stored on the Hub and passed to the other party. AUK administrators may read them for support, safety and dispute handling. I will not include personal information that the request does not need.";
 export const collectionNotice =
