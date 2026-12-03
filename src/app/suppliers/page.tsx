@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Disclaimer } from "@/components/disclaimer";
 import { SimplePage } from "@/components/simple-page";
 import { TierBadge } from "@/components/tier-badge";
 import { buttonSecondary, card, field } from "@/components/ui";
@@ -143,6 +144,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
 export default function Page({ searchParams }: PageProps<"/suppliers">) {
   return (
     <SimplePage title="Supplier directory">
+      <Disclaimer kind="supplier" />
       <Suspense fallback={<p className="text-text-2">Loading</p>}>
         <Directory searchParams={searchParams} />
       </Suspense>

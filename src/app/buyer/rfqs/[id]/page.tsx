@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
+import { Disclaimer } from "@/components/disclaimer";
 import { RfqDetails } from "@/components/rfq-details";
 import { SimplePage } from "@/components/simple-page";
 import { StatusBadge } from "@/components/status-badge";
@@ -118,41 +119,44 @@ async function Request({ params }: Pick<PageProps<"/buyer/rfqs/[id]">, "params">
           {quotes.length === 0 ? (
             <p className="text-text-2">No quotes yet.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-border text-sm">
-                    <th className="py-2 pr-4">Supplier</th>
-                    <th className="py-2 pr-4 text-right">Price</th>
-                    <th className="py-2 pr-4">Currency</th>
-                    <th className="py-2 pr-4">Valid until</th>
-                    <th className="py-2 pr-4">Submitted</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">
-                      <span className="sr-only">View</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {quotes.map((q) => (
-                    <tr key={q.id} className="border-b border-border">
-                      <td className="py-2 pr-4">{q.supplier}</td>
-                      <td className="py-2 pr-4 text-right">{formatAmount(q.amount)}</td>
-                      <td className="py-2 pr-4">{q.currency}</td>
-                      <td className="py-2 pr-4">{q.validUntil}</td>
-                      <td className="py-2 pr-4">{formatTime(q.submittedAt)}</td>
-                      <td className="py-2 pr-4">
-                        <StatusBadge status={quoteState(q.status)} />
-                      </td>
-                      <td className="py-2">
-                        <Link href={`/buyer/rfqs/${rfq.id}/quotes/${q.id}`} className="text-sea underline">
-                          View
-                        </Link>
-                      </td>
+            <div className="grid gap-3">
+              <Disclaimer kind="quote" />
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-border text-sm">
+                      <th className="py-2 pr-4">Supplier</th>
+                      <th className="py-2 pr-4 text-right">Price</th>
+                      <th className="py-2 pr-4">Currency</th>
+                      <th className="py-2 pr-4">Valid until</th>
+                      <th className="py-2 pr-4">Submitted</th>
+                      <th className="py-2 pr-4">Status</th>
+                      <th className="py-2">
+                        <span className="sr-only">View</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {quotes.map((q) => (
+                      <tr key={q.id} className="border-b border-border">
+                        <td className="py-2 pr-4">{q.supplier}</td>
+                        <td className="py-2 pr-4 text-right">{formatAmount(q.amount)}</td>
+                        <td className="py-2 pr-4">{q.currency}</td>
+                        <td className="py-2 pr-4">{q.validUntil}</td>
+                        <td className="py-2 pr-4">{formatTime(q.submittedAt)}</td>
+                        <td className="py-2 pr-4">
+                          <StatusBadge status={quoteState(q.status)} />
+                        </td>
+                        <td className="py-2">
+                          <Link href={`/buyer/rfqs/${rfq.id}/quotes/${q.id}`} className="text-sea underline">
+                            View
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>

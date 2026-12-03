@@ -1,5 +1,6 @@
 import { messagingNotice } from "@/app/content-legal";
 import { ActionForm } from "@/components/action-form";
+import { Disclaimer } from "@/components/disclaimer";
 import { Notice } from "@/components/legal-text";
 import { PlaceOptions } from "@/components/place-options";
 import { buttonPrimary, buttonSecondary, field } from "@/components/ui";
@@ -88,6 +89,7 @@ export async function RfqForm({ defaults = {} }: { defaults?: RfqDefaults }) {
           </label>
         ))}
       </fieldset>
+      <Disclaimer kind="request" />
       <div className="flex flex-wrap gap-3">
         <button type="submit" name="intent" value="publish" className={buttonPrimary}>
           Publish

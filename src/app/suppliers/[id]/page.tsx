@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
+import { Disclaimer } from "@/components/disclaimer";
 import { SimplePage } from "@/components/simple-page";
 import { TierBadge } from "@/components/tier-badge";
 import { buttonPrimary, card } from "@/components/ui";
@@ -40,6 +41,7 @@ async function Profile({ params }: Pick<PageProps<"/suppliers/[id]">, "params">)
           Back to directory
         </Link>
       </p>
+      <Disclaimer kind="supplier" />
       <section className={`${card} grid max-w-2xl gap-4 p-6`}>
         <dl className="grid gap-3">
           {rows.map(([label, value]) => (
