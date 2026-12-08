@@ -3,13 +3,15 @@ import { count, desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ActionForm } from "@/components/action-form";
 import { SimplePage } from "@/components/simple-page";
-import { card } from "@/components/ui";
+import { buttonDestructive, buttonPrimary, card, field } from "@/components/ui";
 import { getDb } from "@/db";
-import { orgs, supplierProfiles, verificationDocs } from "@/db/schema";
+import { orgs, suggestions, supplierProfiles, verificationDocs } from "@/db/schema";
 import { isPlatformAdmin, syncUser } from "@/lib/auth";
 import { formatDate, profileStatuses } from "@/lib/documents";
 import { listThreads } from "@/lib/messages";
+import { decideSuggestion } from "./actions";
 
 // The heading sits inside the check so that non-admins see only the not-found page.
 async function Admin() {
@@ -19,7 +21,13 @@ async function Admin() {
 
   const db = getDb();
   const threads = await listThreads();
-  const [totals, queue] = await Promise.all([
+  const [pendingSuggestions, totals, queue] = await Promise.all([
+    db
+      .select({ id: suggestions.id, kind: suggestions.kind, name: suggestions.name, org: orgs.name, createdAt: suggestions.createdAt })
+      .from(suggestions)
+      .innerJoin(orgs, eq(orgs.id, suggestions.orgId))
+      .where(eq(suggestions.status, "pending"))
+      .orderBy(suggestions.createdAt),
     db.select({ status: supplierProfiles.status, n: count() }).from(supplierProfiles).groupBy(supplierProfiles.status),
     db
       .select({
@@ -77,6 +85,34 @@ async function Admin() {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+      <section className={`${card} grid gap-3 p-6`}>
+        <h2 className="text-xl font-bold text-ink">Suggested categories and ports</h2>
+        {pendingSuggestions.length === 0 ? (
+          <p className="text-text-2">Nothing to review.</p>
+        ) : (
+          <ul className="grid gap-4">
+            {pendingSuggestions.map((item) => (
+              <li key={item.id} className="grid gap-2 border-b border-border pb-4">
+                <p>
+                  <strong>{item.name}</strong> <span className="text-text-2">({item.kind}) from {item.org}, {formatDate(item.createdAt)}</span>
+                </p>
+                <ActionForm action={decideSuggestion}>
+                  <input type="hidden" name="id" value={item.id} />
+                  <input name="reason" maxLength={500} placeholder="Reason (required to reject)" className={field} />
+                  <span className="flex gap-3">
+                    <button type="submit" name="decision" value="approve" className={buttonPrimary}>
+                      Approve
+                    </button>
+                    <button type="submit" name="decision" value="reject" className={buttonDestructive}>
+                      Reject
+                    </button>
+                  </span>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
       <section className={`${card} grid gap-3 p-6`}>

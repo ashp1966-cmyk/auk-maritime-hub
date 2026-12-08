@@ -2,7 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { acceptPending } from "@/app/accept/actions";
 import { changeRfq, awardQuote, saveRfq } from "@/app/buyer/actions";
 import { sendMessage } from "@/app/messages/actions";
-import { saveProfile } from "@/app/supplier/onboarding/actions";
+import { saveAreas, saveBasics, saveCategories } from "@/app/supplier/onboarding/actions";
 import { submitQuote } from "@/app/supplier/requests/actions";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
@@ -318,7 +318,17 @@ async function main() {
 
   await q(sql`update supplier_profiles set status = 'draft' where org_id = ${s1}`);
   as("zz_s1", "supplier", "org:admin", "zz_zz_s1");
-  await saveProfile({}, form({ summary: "zz", website: "", countries: "south africa, South Africa ", ports: "durban,  Zzport ", categories: tech.id }));
+  // The wizard actions redirect to the next step, which throws outside a request.
+  const redirected = async (run: Promise<unknown>) => {
+    try {
+      await run;
+    } catch (error) {
+      if (!String((error as Error).message).includes("NEXT_REDIRECT")) throw error;
+    }
+  };
+  await redirected(saveBasics({}, form({ summary: "zz", website: "" })));
+  await redirected(saveCategories({}, form({ categories: tech.id })));
+  await redirected(saveAreas({}, form({ countries: "south africa, South Africa ", ports: "durban,  Zzport " })));
   const [profileRow] = await q(sql`select array_to_string(countries, '|') as c, array_to_string(ports, '|') as p
     from supplier_profiles where org_id = ${s1}`);
   ok("profile stores normalised, de-duplicated places", profileRow.c === "South Africa" && profileRow.p === "Durban|Zzport");

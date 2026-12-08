@@ -1,14 +1,16 @@
 "use server";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
-import { auditLog, supplierProfiles, users, verificationDocs } from "@/db/schema";
+import { auditLog, categories, suggestions, supplierCategories, supplierProfiles, users, verificationDocs } from "@/db/schema";
 import { isPlatformAdmin, syncUser } from "@/lib/auth";
 import { isCleared } from "@/lib/legal";
+import { normalisePort, portKey } from "@/lib/ports";
+import { slugify } from "@/lib/suggestions";
 
 const notAllowed = { error: "This action is not allowed." };
 
@@ -111,4 +113,65 @@ export async function decideProfile(_: ActionState, form: FormData): Promise<Act
   ]);
   refresh();
   return { ok: `Profile ${status}.` };
+}
+
+const suggestionSchema = z
+  .object({ id: z.uuid(), decision: z.enum(["approve", "reject"]), reason })
+  .refine(needsReason, reasonMessage);
+
+// Approving a category adds it to the list and gives it to the supplier. Approving a port adds it to the
+// supplier's ports. Rejecting records the reason, which the supplier sees.
+export async function decideSuggestion(_: ActionState, form: FormData): Promise<ActionState> {
+  const actorUserId = await adminId();
+  if (!actorUserId) return notAllowed;
+  const parsed = suggestionSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id, decision } = parsed.data;
+
+  const db = getDb();
+  const [item] = await db.select().from(suggestions).where(and(eq(suggestions.id, id), eq(suggestions.status, "pending")));
+  if (!item) return notAllowed;
+
+  const status = decision === "approve" ? "approved" : "rejected";
+  const decisionReason = parsed.data.reason || null;
+  const decided = db
+    .update(suggestions)
+    .set({ status, decidedBy: actorUserId, decidedAt: new Date(), decisionReason })
+    .where(eq(suggestions.id, id));
+  const audit = db.insert(auditLog).values({
+    actorUserId,
+    action: `suggestion.${status}`,
+    entity: "suggestion",
+    entityId: id,
+    meta: { orgId: item.orgId, kind: item.kind, name: item.name, reason: decisionReason },
+  });
+
+  if (decision === "reject") {
+    await db.batch([decided, audit]);
+  } else if (item.kind === "category") {
+    const slug = slugify(item.name);
+    if (!slug) return { error: "That name cannot be used as a category." };
+    await db
+      .insert(categories)
+      .values({
+        slug,
+        name: item.name,
+        sortOrder: sql`(select coalesce(max(sort_order), 0) + 1 from categories where parent_id is null)`,
+      })
+      .onConflictDoNothing({ target: categories.slug });
+    const [category] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
+    await db.batch([
+      db.insert(supplierCategories).values({ orgId: item.orgId, categoryId: category.id }).onConflictDoNothing(),
+      decided,
+      audit,
+    ]);
+  } else {
+    const [profile] = await db.select({ ports: supplierProfiles.ports }).from(supplierProfiles).where(eq(supplierProfiles.orgId, item.orgId));
+    const name = normalisePort(item.name);
+    const ports = profile?.ports ?? [];
+    const updated = ports.some((p) => portKey(p) === portKey(name)) ? ports : [...ports, name];
+    await db.batch([db.update(supplierProfiles).set({ ports: updated }).where(eq(supplierProfiles.orgId, item.orgId)), decided, audit]);
+  }
+  refresh();
+  return { ok: `Suggestion ${status}.` };
 }

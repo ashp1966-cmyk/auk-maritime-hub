@@ -35,6 +35,8 @@ export const listingStatus = pgEnum("listing_status", ["draft", "published"]);
 export const rfqVisibility = pgEnum("rfq_visibility", ["open", "targeted"]);
 export const rfqStatus = pgEnum("rfq_status", ["draft", "open", "awarded", "closed", "cancelled"]);
 export const quoteStatus = pgEnum("quote_status", ["submitted", "withdrawn", "accepted", "declined"]);
+export const suggestionKind = pgEnum("suggestion_kind", ["category", "port"]);
+export const suggestionStatus = pgEnum("suggestion_status", ["pending", "approved", "rejected"]);
 
 export const users = pgTable("users", {
   ...base,
@@ -138,6 +140,26 @@ export const supplierCategories = pgTable(
   (t) => [
     uniqueIndex("supplier_categories_org_category_idx").on(t.orgId, t.categoryId),
     index("supplier_categories_category_idx").on(t.categoryId),
+  ],
+);
+
+// A supplier's proposal for a category or port that is not in the lists. AUK approves or rejects it.
+export const suggestions = pgTable(
+  "suggestions",
+  {
+    ...base,
+    orgId: orgRef("org_id"),
+    kind: suggestionKind("kind").notNull(),
+    name: text("name").notNull(),
+    status: suggestionStatus("status").notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: moment("decided_at"),
+    decisionReason: text("decision_reason"),
+  },
+  (t) => [
+    uniqueIndex("suggestions_org_kind_name_idx").on(t.orgId, t.kind, t.name),
+    index("suggestions_status_idx").on(t.status),
+    index("suggestions_decided_by_idx").on(t.decidedBy),
   ],
 );
 
