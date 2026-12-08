@@ -15,7 +15,8 @@ import { SupplierStatus } from "./supplier-status";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-async function Account() {
+async function Account({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
+  const wanted = (await searchParams).role;
   await auth.protect();
   const user = await syncUser();
   const org = await syncActiveOrg();
@@ -54,7 +55,7 @@ async function Account() {
       {!org && (
         <section className={`${card} grid max-w-xl gap-3 p-6`}>
           <h2 className="text-xl font-bold text-ink">Create organisation</h2>
-          <CreateOrganisation />
+          <CreateOrganisation defaultRole={wanted === "buyer" || wanted === "supplier" ? wanted : ""} />
           <Notice text={collectionNotice} />
         </section>
       )}
@@ -62,11 +63,11 @@ async function Account() {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ searchParams }: PageProps<"/dashboard">) {
   return (
     <SimplePage title="Dashboard">
       <Suspense fallback={<p className="text-text-2">Loading</p>}>
-        <Account />
+        <Account searchParams={searchParams} />
       </Suspense>
     </SimplePage>
   );

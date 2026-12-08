@@ -95,7 +95,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/suppliers">, "search
         ) : filtered ? (
           "No suppliers match these filters."
         ) : (
-          <Link href="/sign-up" className="text-sea underline">
+          <Link href="/join" className="text-sea underline">
             No suppliers yet. Join the marketplace to be listed
           </Link>
         )}

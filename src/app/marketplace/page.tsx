@@ -28,7 +28,7 @@ export default function Marketplace() {
         <Link href="/suppliers" className={buttonPrimary}>
           Browse the supplier directory
         </Link>
-        <Link href="/sign-up" className={buttonSecondary}>
+        <Link href="/join" className={buttonSecondary}>
           Join the marketplace
         </Link>
       </div>

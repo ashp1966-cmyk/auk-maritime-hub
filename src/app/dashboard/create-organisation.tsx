@@ -6,7 +6,7 @@ import { useActionState, useEffect } from "react";
 import { buttonPrimary, field } from "@/components/ui";
 import { createOrganisation, type CreateOrgState } from "./actions";
 
-export function CreateOrganisation() {
+export function CreateOrganisation({ defaultRole = "" }: { defaultRole?: "buyer" | "supplier" | "" }) {
   const [state, action, pending] = useActionState<CreateOrgState, FormData>(createOrganisation, {});
   const { setActive } = useOrganizationList();
   const router = useRouter();
@@ -25,7 +25,7 @@ export function CreateOrganisation() {
       </label>
       <label className="grid gap-1 text-sm font-semibold">
         Organisation role
-        <select name="role" required defaultValue="" className={field}>
+        <select name="role" required defaultValue={defaultRole} className={field}>
           <option value="" disabled>
             Choose one
           </option>

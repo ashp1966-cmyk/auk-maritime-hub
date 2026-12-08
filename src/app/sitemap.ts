@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const suppliers = await getSitemapSuppliers();
   return [
-    ...["", "/marketplace", "/suppliers", "/terms", "/privacy", "/tiers"].map((path) => ({ url: `${siteUrl}${path}` })),
+    ...["", "/marketplace", "/join", "/suppliers", "/terms", "/privacy", "/tiers"].map((path) => ({ url: `${siteUrl}${path}` })),
     ...suppliers.map((s) => ({ url: `${siteUrl}/suppliers/${s.id}`, lastModified: s.updatedAt })),
   ];
 }

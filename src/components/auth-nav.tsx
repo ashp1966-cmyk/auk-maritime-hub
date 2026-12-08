@@ -8,7 +8,7 @@ export function AuthNav() {
         <Link href="/sign-in" className="py-1 hover:text-sky">
           Marketplace sign in
         </Link>
-        <Link href="/sign-up" className="rounded-auk-sm border border-sky px-3 py-1 hover:bg-ink-2">
+        <Link href="/join" className="rounded-auk-sm border border-sky px-3 py-1 hover:bg-ink-2">
           Join the marketplace
         </Link>
       </Show>

@@ -193,7 +193,7 @@ export default function Home() {
               browse the supplier directory
             </Link>
             .{" "}
-            <Link href="/sign-up" className="text-sea underline">
+            <Link href="/join" className="text-sea underline">
               Join the marketplace
             </Link>{" "}
             to post a request, quote or send a message.
