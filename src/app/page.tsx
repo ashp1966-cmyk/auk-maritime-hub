@@ -141,9 +141,13 @@ export default function Home() {
                   <h3 className="text-xl font-bold text-ink">{p.title}</h3>
                   <p className="text-text-2">{p.text}</p>
                   <Ticks items={p.points} />
-                  <a href={p.href} target="_blank" rel="noopener" className="mt-auto font-semibold text-sea underline">
-                    {p.link}
-                  </a>
+                  <p className="mt-auto flex flex-wrap gap-x-5 gap-y-1">
+                    {[{ href: p.href, link: p.link }, ...(("more" in p && p.more) || [])].map((l) => (
+                      <a key={l.href} href={l.href} target="_blank" rel="noopener" className="font-semibold text-sea underline">
+                        {l.link}
+                      </a>
+                    ))}
+                  </p>
                 </div>
               </article>
             ))}

@@ -32,6 +32,7 @@ export const platforms = [
     points: ["Planned maintenance system (PMS)", "AUKAUDIT: ISM, ISPS and MLC audits", "Findings tracked to close-out"],
     href: "https://audit.auk-maritime.com",
     link: "Open AUKAUDIT",
+    more: [{ href: "https://technical.auk-maritime.com", link: "PMS (ships and mines)" }],
     image: { src: "/img/bridge.jpg", alt: "Training on a ship bridge simulator" },
   },
   {
@@ -60,7 +61,7 @@ export const platforms = [
       "RightShip, PSC and Pre-SIRE preparation, ISPS and more",
     ],
     href: "https://training.auk-maritime.com",
-    link: "Open the academy",
+    link: "Online training",
     image: { src: "/img/classroom.jpg", alt: "AUK classroom training session" },
   },
 ];
