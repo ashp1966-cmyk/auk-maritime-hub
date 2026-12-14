@@ -24,12 +24,12 @@ export type Details = {
 // Paste each PayFast URL into `url`. A slot with an empty url shows no button.
 const payLabels: Record<string, Course["payLinks"]> = {
   "transport-logistics": [
-    { label: "Pay USD 400 by card", url: "" },
-    { label: "Pay USD 320 by card (early booking)", url: "" },
+    { label: "Pay USD 400 by card", url: "https://payf.st/xrcwv" },
+    { label: "Pay USD 320 by card (early booking)", url: "https://payf.st/f2n8y" },
   ],
   mining: [
-    { label: "Pay USD 400 by card", url: "" },
-    { label: "Pay USD 320 by card (early booking)", url: "" },
+    { label: "Pay USD 400 by card", url: "https://payf.st/68na2" },
+    { label: "Pay USD 320 by card (early booking)", url: "https://payf.st/34h6d" },
   ],
 };
 
@@ -52,8 +52,8 @@ export const courses: Course[] = [
     mode: "Virtual learning, Monday to Friday",
     fee: "USD 400 per person (USD 320 if booked 30 or more days before the start)",
     payLinks: [
-      { label: "Pay USD 400 by card", url: "" },
-      { label: "Pay USD 320 by card (early booking)", url: "" },
+      { label: "Pay USD 400 by card", url: "https://payf.st/niq9x" },
+      { label: "Pay USD 320 by card (early booking)", url: "https://payf.st/ntswc" },
     ],
     summary: "Five-day virtual workshop on ship chartering, taught by expert facilitators.",
   },
