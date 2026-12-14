@@ -16,7 +16,7 @@ export type Course = {
 // Paste each PayFast URL into `url`. A slot with an empty url shows no button.
 const payLabels: Record<string, Course["payLinks"]> = {
   "transport-logistics": [
-    { label: "Pay USD 200 by card", url: "https://payf.st/b52pc" },
+    { label: "Pay USD 200 by card", url: "https://payf.st/8tk3b" },
     { label: "Pay USD 160 by card (early booking)", url: "https://payf.st/75fwa" },
   ],
   mining: [
