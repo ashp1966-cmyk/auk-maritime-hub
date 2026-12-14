@@ -24,12 +24,12 @@ export type Details = {
 // Paste each PayFast URL into `url`. A slot with an empty url shows no button.
 const payLabels: Record<string, Course["payLinks"]> = {
   "transport-logistics": [
-    { label: "Pay USD 200 by card", url: "https://payf.st/8tk3b" },
-    { label: "Pay USD 160 by card (early booking)", url: "https://payf.st/75fwa" },
+    { label: "Pay USD 400 by card", url: "" },
+    { label: "Pay USD 320 by card (early booking)", url: "" },
   ],
   mining: [
-    { label: "Pay USD 350 by card", url: "https://payf.st/3p14c" },
-    { label: "Pay USD 280 by card (early booking)", url: "https://payf.st/g452r" },
+    { label: "Pay USD 400 by card", url: "" },
+    { label: "Pay USD 320 by card (early booking)", url: "" },
   ],
 };
 
@@ -42,7 +42,7 @@ export const courses: Course[] = [
     mode: "Virtual learning (Teams or Zoom), 09:00 to 16:30 South African time",
     payLinks: [{ label: "Pay by card", url: "" }],
     summary:
-      "Prepare for and carry out a pre-purchase inspection to assess a vessel's condition and value. Delivered by Capt. Ashwani Pathak. Learners join the Africa Surveyors WhatsApp network group, and AUK gives them preference for ship inspection work at their locations.",
+      "Prepare for and carry out a pre-purchase inspection to assess a vessel's condition and value. Learners join the Africa Surveyors WhatsApp network group, and AUK gives them preference for ship inspection work at their locations.",
   },
   {
     slug: "ship-chartering",
@@ -50,16 +50,16 @@ export const courses: Course[] = [
     title: "Ship Chartering",
     length: "5 days",
     mode: "Virtual learning, Monday to Friday",
-    fee: "USD 350 per person (USD 280 if booked 30 or more days before the start)",
+    fee: "USD 400 per person (USD 320 if booked 30 or more days before the start)",
     payLinks: [
-      { label: "Pay USD 350 by card", url: "https://payf.st/mhjg5" },
-      { label: "Pay USD 280 by card (early booking)", url: "https://payf.st/7jin5" },
+      { label: "Pay USD 400 by card", url: "" },
+      { label: "Pay USD 320 by card (early booking)", url: "" },
     ],
-    summary: "Five-day virtual workshop on ship chartering. Delivered by Capt. Ashwani Pathak.",
+    summary: "Five-day virtual workshop on ship chartering, taught by expert facilitators.",
   },
   ...[
-    ["transport-logistics", "T", "Transport & Logistics including Bulk", "4 to 5 days", "USD 200 per person (USD 160 if booked 30 or more days before the start)"],
-    ["mining", "M", "Mining (Pit to Plant)", "4 to 5 days", "USD 350 per person (USD 280 if booked 30 or more days before the start)"],
+    ["transport-logistics", "T", "Transport & Logistics including Bulk", "4 to 5 days", "USD 400 per person (USD 320 if booked 30 or more days before the start)"],
+    ["mining", "M", "Mining (Pit to Plant)", "4 to 5 days", "USD 400 per person (USD 320 if booked 30 or more days before the start)"],
     ["marketing", "K", "Marketing", "4 to 5 days", "Price published monthly. Book 30 or more days ahead and save 20%."],
     ["ship-pms", "S", "Ship Planned Maintenance (PMS)", "4 to 5 days", "Price published monthly. Book 30 or more days ahead and save 20%."],
     ["mine-pms", "P", "Mine Planned Maintenance (PMS)", "4 to 5 days", "Price published monthly. Book 30 or more days ahead and save 20%."],
