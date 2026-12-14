@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ActionState } from "@/components/action-form";
 import { getDb } from "@/db";
 import { courseRegistrations } from "@/db/schema";
+import { getUpcoming } from "@/lib/calendar";
 import { contactModes, getCourse, heardFrom } from "@/lib/courses";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -44,7 +45,7 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
   const d = parsed.data;
   const course = getCourse(d.course);
   if (!course) return { error: "This course is not open for registration." };
-  const date = course.dates.find((x) => x.value === d.startDate);
+  const date = (await getUpcoming())[course.slug]?.find((x) => x.value === d.startDate);
   if (!date && d.startDate !== "notify") return { error: "Choose a start date." };
   const startLabel = date?.label ?? "Tell me the next date";
 

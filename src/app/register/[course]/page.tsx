@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { getUpcoming } from "@/lib/calendar";
 import { notFound } from "next/navigation";
 import { SimplePage } from "@/components/simple-page";
 import { courses, getCourse } from "@/lib/courses";
@@ -18,23 +20,20 @@ export async function generateMetadata({ params }: PageProps<"/register/[course]
   });
 }
 
+async function Form({ initial }: { initial: string }) {
+  return <RegistrationForm initial={initial} dates={await getUpcoming()} />;
+}
+
+// The same form as /register, with this course already chosen. The learner can still change it.
 export default async function Page({ params }: PageProps<"/register/[course]">) {
   const course = getCourse((await params).course);
   if (!course) notFound();
   return (
-    <SimplePage title={course.title}>
-      <dl className="grid max-w-2xl gap-1 text-sm">
-        <div><dt className="inline font-semibold text-ink">Programme: </dt><dd className="inline">{course.days} days</dd></div>
-        <div><dt className="inline font-semibold text-ink">Mode: </dt><dd className="inline">{course.mode}</dd></div>
-        {course.fee && <div><dt className="inline font-semibold text-ink">Fee: </dt><dd className="inline">{course.fee}</dd></div>}
-        <div>
-          <dt className="inline font-semibold text-ink">Dates: </dt>
-          <dd className="inline">{course.dates.length ? course.dates.map((d) => d.label).join("; ") : "To be confirmed"}</dd>
-        </div>
-      </dl>
-      <p className="max-w-2xl">{course.summary}</p>
+    <SimplePage title={`Register: ${course.title}`}>
       <div className="max-w-2xl">
-        <RegistrationForm course={course} />
+        <Suspense fallback={<p>Loading the form...</p>}>
+          <Form initial={course.slug} />
+        </Suspense>
       </div>
     </SimplePage>
   );

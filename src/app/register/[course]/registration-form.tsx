@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { buttonPrimary, field } from "@/components/ui";
-import { contactModes, heardFrom, type Course } from "@/lib/courses";
+import { contactModes, courses, heardFrom, type Course } from "@/lib/courses";
 import { register } from "./actions";
 
 function Label({ text, children, req }: { text: string; children: React.ReactNode; req?: boolean }) {
@@ -17,21 +18,42 @@ function Label({ text, children, req }: { text: string; children: React.ReactNod
   );
 }
 
-export function RegistrationForm({ course }: { course: Course }) {
+type Dates = Record<string, { value: string; label: string }[]>;
+
+export function RegistrationForm({ initial, dates }: { initial?: string; dates: Dates }) {
+  const [slug, setSlug] = useState(initial ?? "");
+  const course: Course | undefined = courses.find((c) => c.slug === slug);
   return (
     <ActionForm action={register}>
-      <input type="hidden" name="course" value={course.slug} />
+      <Label text="Course" req>
+        <select name="course" required value={slug} onChange={(e) => setSlug(e.target.value)} className={field}>
+          <option value="" disabled>
+            Choose a course
+          </option>
+          {courses.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+      </Label>
+      {course && (
+        <div className="grid gap-1 rounded-auk-sm border border-border bg-sky p-3 text-sm">
+          <p><strong>{course.length}</strong>. {course.mode}</p>
+          {course.fee && <p>Fee: {course.fee}</p>}
+          <p>{course.summary}</p>
+        </div>
+      )}
       {/* Honeypot: hidden from people. */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <Label text="Start date" req>
-        <select name="startDate" required className={field} defaultValue="">
+        <select key={slug} name="startDate" required className={field} defaultValue="">
           <option value="" disabled>
             Choose
           </option>
-          {course.dates.map((d) => (
+          {(dates[slug] ?? []).map((d) => (
             <option key={d.value} value={d.value}>
               {d.label}
-              {d.deadline ? ` (register by ${d.deadline})` : ""}
             </option>
           ))}
           <option value="notify">Tell me the next date</option>
