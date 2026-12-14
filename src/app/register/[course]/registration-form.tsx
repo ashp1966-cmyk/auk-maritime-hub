@@ -74,6 +74,40 @@ export function RegistrationForm({
             </p>
             {course.fee && <p>Fee: {course.fee}</p>}
             <p>{course.summary}</p>
+          {course.details && (
+            <details className="mt-1">
+              <summary className="cursor-pointer font-semibold text-ink">Course details</summary>
+              <div className="mt-2 grid gap-3">
+                <div>
+                  <p className="font-semibold text-ink">By the end of the course you can</p>
+                  <ul className="list-disc pl-5">
+                    {course.details.outcomes.map((o) => (
+                      <li key={o}>{o}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-semibold text-ink">Topics, day by day</p>
+                  <ol className="list-decimal pl-5">
+                    {course.details.days.map((d) => (
+                      <li key={d.title}>
+                        <strong>{d.title}.</strong> {d.topics}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div>
+                  <p className="font-semibold text-ink">Who it is for</p>
+                  <ul className="list-disc pl-5">
+                    {course.details.audience.map((a) => (
+                      <li key={a}>{a}</li>
+                    ))}
+                  </ul>
+                </div>
+                <p>Taught by expert facilitators, with close coaching and mentoring throughout.</p>
+              </div>
+            </details>
+          )}
           </div>
         )}
         {/* Honeypot: hidden from people. */}
