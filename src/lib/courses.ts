@@ -44,7 +44,7 @@ export const courses: Course[] = [
     mode: "Virtual learning, Monday to Friday",
     fee: "USD 350 per person (USD 280 if booked 30 or more days before the start)",
     payLinks: [
-      { label: "Pay USD 350 by card", url: "" },
+      { label: "Pay USD 350 by card", url: "https://payf.st/mhjg5" },
       { label: "Pay USD 280 by card (early booking)", url: "https://payf.st/7jin5" },
     ],
     summary: "Five-day virtual workshop on ship chartering. Delivered by Capt. Ashwani Pathak.",
