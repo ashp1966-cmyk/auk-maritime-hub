@@ -335,3 +335,30 @@ export const legalAcceptances = pgTable(
     check("legal_acceptances_document_check", sql`${t.document} in ('terms_privacy', 'supplier_documents', 'public_listing')`),
   ],
 );
+
+// Public course sign-ups from /register/<course>. Holds personal data (POPIA): consent_at records the tick.
+export const courseRegistrations = pgTable(
+  "course_registrations",
+  {
+    ...base,
+    course: text("course").notNull(),
+    startDate: text("start_date").notNull(),
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull(),
+    cell: text("cell").notNull(),
+    idNumber: text("id_number"),
+    contactMode: text("contact_mode").notNull(),
+    contactHandle: text("contact_handle"),
+    qualification: text("qualification").notNull(),
+    physicalAddress: text("physical_address").notNull(),
+    postalAddress: text("postal_address"),
+    gender: text("gender"),
+    race: text("race"),
+    nextOfKin: text("next_of_kin").notNull(),
+    homeLanguage: text("home_language"),
+    occupation: text("occupation").notNull(),
+    heardFrom: text("heard_from"),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("course_registrations_course_idx").on(t.course, t.createdAt)],
+);
