@@ -20,7 +20,7 @@ const payLabels: Record<string, Course["payLinks"]> = {
     { label: "Pay USD 160 by card (early booking)", url: "" },
   ],
   mining: [
-    { label: "Pay USD 350 by card", url: "" },
+    { label: "Pay USD 350 by card", url: "https://payf.st/3p14c" },
     { label: "Pay USD 280 by card (early booking)", url: "https://payf.st/g452r" },
   ],
 };
